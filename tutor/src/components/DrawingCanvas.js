@@ -60,25 +60,30 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
     }
   };
 
-  const startDrawing = (e) => {
-    if (!context) return;
-    
+  // Helper function to get coordinates from mouse or touch events
+  const getCoordinates = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    setIsDrawing(true);
-    context.beginPath();
-    context.moveTo(x, y);
+    let x, y;
+    
+    if (e.touches && e.touches.length > 0) {
+      // Touch event
+      x = e.touches[0].clientX - rect.left;
+      y = e.touches[0].clientY - rect.top;
+    } else if (e.clientX !== undefined) {
+      // Mouse event
+      x = e.clientX - rect.left;
+      y = e.clientY - rect.top;
+    } else {
+      return null;
+    }
+    
+    return { x, y };
   };
 
-  const draw = (e) => {
-    if (!isDrawing || !context) return;
-
-    const rect = canvasRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
+  // Helper function to set drawing style
+  const setDrawingStyle = () => {
+    if (!context) return;
+    
     if (tool === 'eraser') {
       context.globalCompositeOperation = 'destination-out';
       context.lineWidth = brushSize * 3;
@@ -94,8 +99,29 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
       context.lineWidth = brushSize;
       context.strokeStyle = color;
     }
+  };
 
-    context.lineTo(x, y);
+  const startDrawing = (e) => {
+    if (!context) return;
+    e.preventDefault(); // Prevent scrolling on touch devices
+    
+    const coords = getCoordinates(e);
+    if (!coords) return;
+
+    setIsDrawing(true);
+    context.beginPath();
+    context.moveTo(coords.x, coords.y);
+  };
+
+  const draw = (e) => {
+    if (!isDrawing || !context) return;
+    e.preventDefault(); // Prevent scrolling on touch devices
+
+    const coords = getCoordinates(e);
+    if (!coords) return;
+
+    setDrawingStyle();
+    context.lineTo(coords.x, coords.y);
     context.stroke();
   };
 
@@ -105,6 +131,20 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
       setIsDrawing(false);
       saveToHistory(canvasRef.current);
     }
+  };
+
+  // Touch event handlers
+  const handleTouchStart = (e) => {
+    startDrawing(e);
+  };
+
+  const handleTouchMove = (e) => {
+    draw(e);
+  };
+
+  const handleTouchEnd = (e) => {
+    e.preventDefault();
+    stopDrawing();
   };
 
   const undo = () => {
@@ -317,10 +357,17 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
         onMouseMove={draw}
         onMouseUp={stopDrawing}
         onMouseLeave={stopDrawing}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
         className="absolute inset-0 cursor-crosshair"
         style={{ 
           touchAction: 'none',
-          pointerEvents: isVisible ? 'auto' : 'none'
+          pointerEvents: isVisible ? 'auto' : 'none',
+          WebkitTouchCallout: 'none',
+          WebkitUserSelect: 'none',
+          userSelect: 'none'
         }}
       />
     </div>
