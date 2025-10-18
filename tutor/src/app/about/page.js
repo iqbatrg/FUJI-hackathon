@@ -70,7 +70,7 @@ export default function About() {
             <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Mission</h2>
           </div>
           <p className="text-lg text-gray-700 leading-relaxed text-center max-w-3xl mx-auto">
-            We believe that every student deserves access to personalized, high-quality educational support. 
+            We believe that every student deserves access to personalizeds, high-quality educational support. 
             TutorApp combines cutting-edge AI technology with intuitive tools to make learning more effective, 
             engaging, and accessible for everyone. Whether you&apos;re tackling homework, preparing for exams, or 
             exploring new concepts, we&apos;re here to help you achieve your goals.
