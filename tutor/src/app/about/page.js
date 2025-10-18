@@ -72,8 +72,8 @@ export default function About() {
           <p className="text-lg text-gray-700 leading-relaxed text-center max-w-3xl mx-auto">
             We believe that every student deserves access to personalized, high-quality educational support. 
             TutorApp combines cutting-edge AI technology with intuitive tools to make learning more effective, 
-            engaging, and accessible for everyone. Whether you're tackling homework, preparing for exams, or 
-            exploring new concepts, we're here to help you achieve your goals.
+            engaging, and accessible for everyone. Whether you&apos;re tackling homework, preparing for exams, or 
+            exploring new concepts, we&apos;re here to help you achieve your goals.
           </p>
         </div>
 

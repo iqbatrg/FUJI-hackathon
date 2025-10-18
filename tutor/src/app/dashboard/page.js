@@ -33,7 +33,7 @@ export default function Dashboard() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-              <p className="text-gray-600 mt-1">Welcome back! Here's your learning overview.</p>
+              <p className="text-gray-600 mt-1">Welcome back! Here&apos;s your learning overview.</p>
             </div>
             <Link href="/">
               <button className="px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors">
