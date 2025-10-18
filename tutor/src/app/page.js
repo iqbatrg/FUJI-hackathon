@@ -17,11 +17,13 @@ export default function Home() {
 
         {/* Feature Cards */}
         <div className="grid md:grid-cols-3 gap-6 mb-10">
-          <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
-            <div className="text-3xl mb-4">📚</div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Learn</h3>
-            <p className="text-gray-600">Access quality educational content tailored to your needs</p>
-          </div>
+          <Link href="/tutor" className="block">
+            <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer group">
+              <div className="text-3xl mb-4">🤖</div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2 group-hover:text-indigo-600 transition-colors">AI Tutor</h3>
+              <p className="text-gray-600">Get instant help with homework and learn new concepts</p>
+            </div>
+          </Link>
           
           <Link href="/work" className="block">
             <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer group">
@@ -31,11 +33,13 @@ export default function Home() {
             </div>
           </Link>
           
-          <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
-            <div className="text-3xl mb-4">🎯</div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Achieve</h3>
-            <p className="text-gray-600">Reach your academic goals with personalized guidance</p>
-          </div>
+          <Link href="/dashboard" className="block">
+            <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer group">
+              <div className="text-3xl mb-4">📊</div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2 group-hover:text-indigo-600 transition-colors">Dashboard</h3>
+              <p className="text-gray-600">Track your progress and view all your study materials</p>
+            </div>
+          </Link>
         </div>
 
         {/* Call to Action */}
@@ -45,9 +49,11 @@ export default function Home() {
               Start Working
             </button>
           </Link>
-          <button className="w-full sm:w-auto bg-white hover:bg-gray-50 text-indigo-600 font-semibold py-3 px-8 rounded-lg border-2 border-indigo-600 transition-colors">
-            Learn More
-          </button>
+          <Link href="/about">
+            <button className="w-full sm:w-auto bg-white hover:bg-gray-50 text-indigo-600 font-semibold py-3 px-8 rounded-lg border-2 border-indigo-600 transition-colors">
+              Learn More
+            </button>
+          </Link>
         </div>
       </div>
     </div>
