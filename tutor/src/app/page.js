@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -22,11 +23,13 @@ export default function Home() {
             <p className="text-gray-600">Access quality educational content tailored to your needs</p>
           </div>
           
-          <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
-            <div className="text-3xl mb-4">👨‍🏫</div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Connect</h3>
-            <p className="text-gray-600">Find experienced tutors in your subject area</p>
-          </div>
+          <Link href="/work" className="block">
+            <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer group">
+              <div className="text-3xl mb-4">📄</div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2 group-hover:text-indigo-600 transition-colors">Homework</h3>
+              <p className="text-gray-600">Upload and review your homework assignments with PDF support</p>
+            </div>
+          </Link>
           
           <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
             <div className="text-3xl mb-4">🎯</div>
@@ -37,9 +40,11 @@ export default function Home() {
 
         {/* Call to Action */}
         <div className="space-y-4 sm:space-y-0 sm:space-x-4 sm:flex sm:justify-center">
-          <button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg">
-            Get Started
-          </button>
+          <Link href="/work">
+            <button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg">
+              Start Working
+            </button>
+          </Link>
           <button className="w-full sm:w-auto bg-white hover:bg-gray-50 text-indigo-600 font-semibold py-3 px-8 rounded-lg border-2 border-indigo-600 transition-colors">
             Learn More
           </button>
