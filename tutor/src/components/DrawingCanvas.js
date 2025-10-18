@@ -109,8 +109,13 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
     if (!coords) return;
 
     setIsDrawing(true);
+    setDrawingStyle();
     context.beginPath();
     context.moveTo(coords.x, coords.y);
+    
+    // Draw a dot immediately for single clicks/taps
+    context.lineTo(coords.x + 0.1, coords.y + 0.1);
+    context.stroke();
   };
 
   const draw = (e) => {
