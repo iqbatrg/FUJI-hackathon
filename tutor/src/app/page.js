@@ -1,0 +1,50 @@
+import Image from "next/image";
+
+export default function Home() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col items-center justify-center p-8">
+      <div className="text-center max-w-4xl mx-auto">
+        {/* Header */}
+        <h1 className="text-5xl font-bold text-gray-800 mb-6">
+          Welcome to <span className="text-indigo-600">TutorApp</span>
+        </h1>
+        
+        <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+          Your personalized learning companion. Connect with expert tutors and 
+          accelerate your academic journey.
+        </p>
+
+        {/* Feature Cards */}
+        <div className="grid md:grid-cols-3 gap-6 mb-10">
+          <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="text-3xl mb-4">📚</div>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Learn</h3>
+            <p className="text-gray-600">Access quality educational content tailored to your needs</p>
+          </div>
+          
+          <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="text-3xl mb-4">👨‍🏫</div>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Connect</h3>
+            <p className="text-gray-600">Find experienced tutors in your subject area</p>
+          </div>
+          
+          <div className="bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow">
+            <div className="text-3xl mb-4">🎯</div>
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">Achieve</h3>
+            <p className="text-gray-600">Reach your academic goals with personalized guidance</p>
+          </div>
+        </div>
+
+        {/* Call to Action */}
+        <div className="space-y-4 sm:space-y-0 sm:space-x-4 sm:flex sm:justify-center">
+          <button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg">
+            Get Started
+          </button>
+          <button className="w-full sm:w-auto bg-white hover:bg-gray-50 text-indigo-600 font-semibold py-3 px-8 rounded-lg border-2 border-indigo-600 transition-colors">
+            Learn More
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
