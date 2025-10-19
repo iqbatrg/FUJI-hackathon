@@ -13,7 +13,9 @@
     }
   ],
   "env": {
-    "MATHPIX_APP_ID": "@mathpix_app_id",
-    "MATHPIX_APP_KEY": "@mathpix_app_key"
+    "MATHPIX_ID": "@mathpix_id",
+    "MATHPIX_KEY": "@mathpix_key",
+    "GEMINI_API_KEY": "@gemini_api_key",
+    "ELEVEN_API_KEY": "@eleven_api_key"
   }
 }
