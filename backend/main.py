@@ -155,9 +155,26 @@ Respond ONLY in valid JSON:
         gemini_response = model.generate_content(prompt)
 
         try:
-            data = json.loads(gemini_response.text)
-        except Exception:
-            data = {"raw_text": gemini_response.text, "error": "JSON parse failed"}
+            # Handle Gemini's markdown-wrapped JSON response
+            response_text = gemini_response.text.strip()
+            
+            # Remove markdown code block wrapper if present
+            if response_text.startswith('```json') and response_text.endswith('```'):
+                # Extract JSON from markdown code block
+                json_start = response_text.find('{')
+                json_end = response_text.rfind('}') + 1
+                json_text = response_text[json_start:json_end]
+            elif response_text.startswith('```') and response_text.endswith('```'):
+                # Handle generic code block
+                lines = response_text.split('\n')
+                json_text = '\n'.join(lines[1:-1])  # Remove first and last line
+            else:
+                # No markdown wrapper, use as is
+                json_text = response_text
+            
+            data = json.loads(json_text)
+        except Exception as e:
+            data = {"raw_text": gemini_response.text, "error": f"JSON parse failed: {str(e)}"}
 
         # --- Save step in memory ---
         SESSION_MEMORY.setdefault(session_id, []).append(mathpix_text)
