@@ -27,6 +27,20 @@ app.add_middleware(
 MATHPIX_ID = os.getenv("MATHPIX_ID")
 MATHPIX_KEY = os.getenv("MATHPIX_KEY")
 
+@app.options("/{rest_of_path:path}")
+async def preflight_handler(rest_of_path: str):
+    """
+    Handles preflight OPTIONS requests so browsers stop complaining about CORS.
+    """
+    return JSONResponse(
+        content={},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        },
+    )
+
 @app.get("/")
 def root():
     return {"message": "backend running"}
