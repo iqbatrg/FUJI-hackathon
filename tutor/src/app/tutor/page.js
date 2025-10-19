@@ -183,7 +183,7 @@ export default function Tutor() {
                   }}
                   placeholder="Ask me anything about your homework..."
                   rows="1"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-gray-900 placeholder-gray-400"
                   style={{ minHeight: '50px', maxHeight: '150px' }}
                 />
               </div>
