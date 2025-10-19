@@ -151,7 +151,7 @@ Respond ONLY in valid JSON:
 }}
 """
 
-        model = genai.GenerativeModel("gemini-1.5-flash-latest")
+        model = genai.GenerativeModel("gemini-2.5-flash")
         gemini_response = model.generate_content(prompt)
 
         try:
