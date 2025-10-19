@@ -197,7 +197,7 @@ Respond ONLY in valid JSON:
         # ElevenLabs SDK: use convert with voice_id/model_id/text
         audio_response = eleven_client.text_to_speech.convert(
             voice_id=VOICE_ID,
-            model_id="eleven_multilingual_v2",
+            model_id="eleven_flash_v2.5",
             text=data["elevenlabs_script"],
             output_format="mp3_44100_128",
         )
