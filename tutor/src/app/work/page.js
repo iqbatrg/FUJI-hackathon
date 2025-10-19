@@ -376,14 +376,37 @@ export default function Work() {
     }
   }, [sessionId, audioUnlocked]);
 
+  // Wait for the PDF canvas to render
+  const waitForPdfCanvasReady = useCallback(async (timeoutMs = 3000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      const canvas = pdfPageRef.current?.querySelector('canvas');
+      if (canvas) return true;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return false;
+  }, []);
+
   // Function to capture PDF page with drawings and send to backend
   const captureAndUploadScreenshot = useCallback(async (prevContext = '') => {
     console.log('📸 captureAndUploadScreenshot called! prevContext:', prevContext);
-    // If no PDF loaded or ref not ready, proceed with voice-only analysis
-    if (!selectedFile || !pdfPageRef.current) {
-      console.warn('ℹ️ No PDF selected or PDF view not ready; analyzing voice context only');
+
+    // If no PDF selected at all, analyze voice-only
+    if (!selectedFile) {
+      console.warn('ℹ️ No PDF selected; analyzing voice context only');
       await analyzeOCRResult(null, prevContext);
       return;
+    }
+
+    // If PDF selected but not ready, wait briefly for canvas
+    if (!pdfPageRef.current || !pdfPageRef.current.querySelector('canvas')) {
+      console.log('⏳ Waiting for PDF canvas to render...');
+      const ready = await waitForPdfCanvasReady(3000);
+      if (!ready) {
+        console.warn('⚠️ PDF canvas not ready; analyzing voice context only');
+        await analyzeOCRResult(null, prevContext);
+        return;
+      }
     }
 
     try {
@@ -475,7 +498,7 @@ export default function Work() {
       setIsProcessingOCR(false);
       console.log('✅ Processing complete');
     }
-  }, [selectedFile, pdfPageRef, effectiveWidth, effectiveHeight, isDrawingMode, drawingCanvasRef, analyzeOCRResult]);
+  }, [selectedFile, pdfPageRef, effectiveWidth, effectiveHeight, isDrawingMode, drawingCanvasRef, analyzeOCRResult, waitForPdfCanvasReady]);
 
   // Debounce function to trigger screenshot 5 seconds after drawing stops
   const handleDrawingChange = useCallback(() => {
