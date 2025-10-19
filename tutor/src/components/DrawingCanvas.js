@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 
-const DrawingCanvas = forwardRef(({ width, height, onExport, isVisible, pageNumber, initialDrawing, onDrawingChange }, ref) => {
+const DrawingCanvas = forwardRef(({ width, height, onExport, isVisible, drawingEnabled = true, pageNumber, initialDrawing, onDrawingChange }, ref) => {
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [context, setContext] = useState(null);
@@ -221,7 +221,7 @@ const DrawingCanvas = forwardRef(({ width, height, onExport, isVisible, pageNumb
   return (
     <div className="relative w-full h-full">
       {/* Vertical Sticky Drawing Toolbar - Condensed */}
-      {isVisible && (
+      {drawingEnabled && (
         <div className="fixed left-4 top-[180px] bg-white rounded-lg shadow-xl border-2 border-gray-300 p-2 z-50 max-h-[calc(100vh-200px)] overflow-y-auto">
           <div className="flex flex-col space-y-2 w-40">
             {/* Tool Selection */}
@@ -372,18 +372,18 @@ const DrawingCanvas = forwardRef(({ width, height, onExport, isVisible, pageNumb
         ref={canvasRef}
         width={width}
         height={height}
-        onMouseDown={startDrawing}
-        onMouseMove={draw}
-        onMouseUp={stopDrawing}
-        onMouseLeave={stopDrawing}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        onMouseDown={drawingEnabled ? startDrawing : undefined}
+        onMouseMove={drawingEnabled ? draw : undefined}
+        onMouseUp={drawingEnabled ? stopDrawing : undefined}
+        onMouseLeave={drawingEnabled ? stopDrawing : undefined}
+        onTouchStart={drawingEnabled ? handleTouchStart : undefined}
+        onTouchMove={drawingEnabled ? handleTouchMove : undefined}
+        onTouchEnd={drawingEnabled ? handleTouchEnd : undefined}
+        onTouchCancel={drawingEnabled ? handleTouchEnd : undefined}
         className="absolute inset-0 cursor-crosshair"
         style={{ 
           touchAction: 'none',
-          pointerEvents: isVisible ? 'auto' : 'none',
+          pointerEvents: drawingEnabled ? 'auto' : 'none',
           WebkitTouchCallout: 'none',
           WebkitUserSelect: 'none',
           userSelect: 'none'
