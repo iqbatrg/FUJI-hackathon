@@ -234,7 +234,10 @@ This project was created for the FUJI Hackathon.
 
 ## 👥 Contributors
 
-- Your Team Name
+- Usmaan Sayed
+- Iqbal Ghanci
+- Furqan Ahcom
+- Jonathan Robin
 
 ## 🙏 Acknowledgments
 
