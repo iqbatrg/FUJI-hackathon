@@ -49,6 +49,11 @@ export default function Work() {
   const MIN_ZOOM = 0.5;
   const MAX_ZOOM = 3;
 
+  // Speech recognition state
+  const [isListening, setIsListening] = useState(false);
+  const [speechTranscript, setSpeechTranscript] = useState('');
+  const recognitionRef = useRef(null);
+
   // Refs for pinch-to-zoom
   const pinchStartDistanceRef = useRef(null);
   const pinchStartZoomRef = useRef(1);
@@ -259,104 +264,110 @@ export default function Work() {
     }
   };
 
+  // Start speech recognition
+  const startListening = useCallback(() => {
+    try {
+      const SpeechRecognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+      if (!SpeechRecognition) {
+        alert('Speech recognition is not supported in this browser. Please use Chrome or Safari on iOS.');
+        return;
+      }
+      if (isListening) return;
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = true;
+
+      let finalText = '';
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res.isFinal) {
+            finalText += res[0].transcript + ' ';
+          } else {
+            interim += res[0].transcript;
+          }
+        }
+        setSpeechTranscript((finalText + ' ' + interim).trim());
+      };
+      recognition.onerror = (e) => {
+        console.warn('Speech error', e);
+      };
+      recognition.onend = () => {
+        setIsListening(false);
+        recognitionRef.current = null;
+        // When user stops (or auto ends), trigger OCR+analyze with transcript if any
+        const transcript = (speechTranscript || finalText || '').trim();
+        if (transcript) {
+          captureAndUploadScreenshot(transcript);
+        }
+      };
+
+      recognitionRef.current = recognition;
+      setSpeechTranscript('');
+      setIsListening(true);
+      recognition.start();
+    } catch (e) {
+      console.error('Failed to start listening', e);
+    }
+  }, [isListening, speechTranscript]);
+
+  // Stop speech recognition
+  const stopListening = useCallback(() => {
+    try {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    } catch (e) {
+      console.error('Failed to stop listening', e);
+    }
+  }, []);
+
   // Function to analyze OCR result with Gemini and get audio feedback
-  const analyzeOCRResult = useCallback(async (ocrData) => {
-    if (!ocrData || (!ocrData.text && !ocrData.latex)) {
-      console.log('ℹ️ No OCR content to analyze');
+  const analyzeOCRResult = useCallback(async (ocrData, prevContext = '') => {
+    if (!ocrData && !prevContext) {
+      console.log('ℹ️ Nothing to analyze');
       return;
     }
 
     try {
       setIsProcessingAnalysis(true);
-      console.log('🧠 Analyzing OCR result with Gemini...');
+      console.log('🧠 Analyzing OCR + voice context with Gemini...');
 
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
       const formData = new FormData();
-      
-      // Send the detected text/latex for analysis
-      const mathpixText = ocrData.latex || ocrData.text || '';
+      const mathpixText = (ocrData && (ocrData.latex || ocrData.text)) ? (ocrData.latex || ocrData.text) : '';
       formData.append('mathpix_text', mathpixText);
-      formData.append('prev_context', ''); // You can add context if needed
-      
-      if (sessionId) {
-        formData.append('session_id', sessionId);
-      }
+      formData.append('prev_context', prevContext || '');
+      if (sessionId) formData.append('session_id', sessionId);
 
-      console.log(`📤 Sending to analysis endpoint: ${apiUrl}/api/analyze`);
-      
-      const response = await fetch(`${apiUrl}/api/analyze`, {
-        method: 'POST',
-        body: formData,
-      });
-
+      const response = await fetch(`${apiUrl}/api/analyze`, { method: 'POST', body: formData });
       console.log('📥 Analysis response status:', response.status);
 
       if (response.ok) {
         const contentType = response.headers.get('content-type');
-        
         if (contentType && contentType.includes('audio')) {
-          // This is an audio stream response
-          console.log('🎵 Received audio stream response');
-          
-          // Get analysis data from headers
           const sessionIdHeader = response.headers.get('session-id');
           const analysisJsonHeader = response.headers.get('analysis-json');
-          
-          if (sessionIdHeader) {
-            setSessionId(sessionIdHeader);
-          }
-          
+          if (sessionIdHeader) setSessionId(sessionIdHeader);
           if (analysisJsonHeader) {
-            try {
-              const analysisData = JSON.parse(analysisJsonHeader);
-              setAnalysisResult(analysisData);
-              console.log('✅ Analysis data:', analysisData);
-            } catch (e) {
-              console.warn('⚠️ Could not parse analysis JSON from header');
-            }
+            try { setAnalysisResult(JSON.parse(analysisJsonHeader)); } catch {}
           }
-
-          // Handle audio blob
           const audioBlob = await response.blob();
-          console.log('🎵 Audio blob size:', audioBlob.size, 'bytes');
-          
           if (audioBlob.size > 0) {
             const audioUrl = URL.createObjectURL(audioBlob);
-
-            // Always reuse the DOM audio element for better mobile support
-            if (!audioRef.current) {
-              // In case the element hasn't mounted yet
-              console.warn('Audio element not ready');
-            }
-
-            // If audio not unlocked yet (mobile), defer and prompt tap
-            if (!audioUnlocked) {
-              setPendingAudioUrl(audioUrl);
-              setShowTapToPlay(true);
-              return;
-            }
-
-            // Set source and try to play
-            audioRef.current.src = audioUrl;
-            audioRef.current.load();
-            await playCurrentAudio();
+            if (!audioUnlocked) { setPendingAudioUrl(audioUrl); setShowTapToPlay(true); return; }
+            audioRef.current.src = audioUrl; audioRef.current.load(); await playCurrentAudio();
           }
         } else {
-          // JSON response (no audio needed)
           const result = await response.json();
           console.log('✅ Analysis result (no audio):', result);
-          
-          if (result.session_id) {
-            setSessionId(result.session_id);
-          }
-          
-          if (result.analysis) {
-            setAnalysisResult(result.analysis);
-          }
+          if (result.session_id) setSessionId(result.session_id);
+          if (result.analysis) setAnalysisResult(result.analysis);
         }
       } else {
-        const errorText = await response.text();
-        console.error('❌ Failed to analyze OCR result:', response.statusText, errorText);
+        console.error('❌ Failed to analyze OCR result:', await response.text());
       }
     } catch (error) {
       console.error('❌ Error analyzing OCR result:', error);
@@ -366,11 +377,8 @@ export default function Work() {
   }, [sessionId, audioUnlocked]);
 
   // Function to capture PDF page with drawings and send to backend
-  const captureAndUploadScreenshot = useCallback(async () => {
-    console.log('📸 captureAndUploadScreenshot called!');
-    console.log('selectedFile:', selectedFile);
-    console.log('pdfPageRef.current:', pdfPageRef.current);
-    
+  const captureAndUploadScreenshot = useCallback(async (prevContext = '') => {
+    console.log('📸 captureAndUploadScreenshot called! prevContext:', prevContext);
     if (!selectedFile || !pdfPageRef.current) {
       console.error('❌ Missing selectedFile or pdfPageRef');
       return;
@@ -438,31 +446,27 @@ export default function Work() {
 
       console.log('📥 Response status:', response.status);
 
+      let ocrData = null;
       if (response.ok) {
-        const result = await response.json();
-        console.log('✅ OCR Result received:', result);
+        ocrData = await response.json();
+        console.log('✅ OCR Result received:', ocrData);
         
         // Check if there's an error in the response
-        if (result.error) {
-          console.error('⚠️ Mathpix error:', result.error);
+        if (ocrData.error) {
+          console.error('⚠️ Mathpix error:', ocrData.error);
         }
         
         // Check if we got any actual content
-        if (!result.text && !result.latex) {
+        if (!ocrData.text && !ocrData.latex) {
           console.warn('⚠️ No text or LaTeX detected in image');
         }
         
-        setOcrResult(result);
-        
-        // Automatically analyze the OCR result if there's content
-        if (result.text || result.latex) {
-          console.log('🔄 Auto-analyzing OCR result...');
-          await analyzeOCRResult(result);
-        }
+        setOcrResult(ocrData);
       } else {
-        const errorText = await response.text();
-        console.error('❌ Failed to upload screenshot:', response.statusText, errorText);
+        console.warn('⚠️ OCR failed, proceeding with voice context only');
       }
+
+      await analyzeOCRResult(ocrData, prevContext);
     } catch (error) {
       console.error('❌ Error capturing/uploading screenshot:', error);
     } finally {
@@ -728,6 +732,23 @@ export default function Work() {
             >
               Reset
             </button>
+          </div>
+
+          {/* Press-to-talk control */}
+          <div className="flex items-center bg-white border border-gray-300 rounded-lg px-2 py-1 space-x-2 shadow-sm">
+            <button
+              onClick={isListening ? stopListening : startListening}
+              className={`px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-indigo-400 ${isListening ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
+              title={isListening ? 'Stop listening' : 'Press to talk'}
+              aria-label={isListening ? 'Stop listening' : 'Press to talk'}
+            >
+              {isListening ? 'Stop' : 'Talk'}
+            </button>
+            {isListening ? (
+              <span className="text-xs text-red-600">Listening...</span>
+            ) : (
+              speechTranscript ? <span className="text-xs text-gray-600 max-w-[160px] truncate" title={speechTranscript}>{speechTranscript}</span> : null
+            )}
           </div>
 
           {/* Files Button */}
