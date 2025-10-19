@@ -7,7 +7,7 @@ export default function Tutor() {
   const [messages, setMessages] = useState([
     {
       id: 1,
-      type: 'assistant',
+      role: 'assistant',
       content: "Hi! I'm your AI tutor. I can help you with homework, explain concepts, and answer questions. What would you like to learn about today?",
       timestamp: new Date()
     }
@@ -29,28 +29,55 @@ export default function Tutor() {
     e.preventDefault();
     if (!inputMessage.trim()) return;
 
+    const trimmedMessage = inputMessage.trim();
     const userMessage = {
       id: Date.now(),
-      type: 'user',
-      content: inputMessage,
+      role: 'user',
+      content: trimmedMessage,
       timestamp: new Date()
     };
+
+    const historyPayload = [...messages, userMessage]
+      .slice(-10)
+      .map(({ role, content }) => ({ role, content }));
 
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
     setIsTyping(true);
 
-    // Simulate AI response (replace with actual API call)
-    setTimeout(() => {
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: historyPayload })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data?.error || 'AI tutor request failed');
+      }
+
       const aiResponse = {
         id: Date.now() + 1,
-        type: 'assistant',
-        content: "I understand your question. Let me help you with that. (This is a demo response - connect to your backend API for real AI responses!)",
+        role: 'assistant',
+        content: data?.message || "I'm not sure how to respond to that just yet, but feel free to ask another question!",
         timestamp: new Date()
       };
+
       setMessages(prev => [...prev, aiResponse]);
+    } catch (error) {
+      console.error('Tutor chat error:', error);
+      const fallbackMessage = {
+        id: Date.now() + 2,
+        role: 'assistant',
+        content: "I ran into a connection issue. Please try again in a moment.",
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, fallbackMessage]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   const quickPrompts = [
@@ -87,17 +114,23 @@ export default function Tutor() {
       <div className="flex-1 overflow-hidden flex flex-col max-w-5xl mx-auto w-full">
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          {messages.map((message) => (
+          {messages.map((message) => {
+            const isUser = message.role === 'user';
+            const timestamp = message.timestamp instanceof Date
+              ? message.timestamp
+              : new Date(message.timestamp);
+
+            return (
             <div
               key={message.id}
-              className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+              className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
             >
-              <div className={`flex items-start space-x-2 max-w-[80%] ${message.type === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}>
+              <div className={`flex items-start space-x-2 max-w-[80%] ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}>
                 {/* Avatar */}
                 <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-                  message.type === 'user' ? 'bg-indigo-600' : 'bg-purple-600'
+                  isUser ? 'bg-indigo-600' : 'bg-purple-600'
                 }`}>
-                  {message.type === 'user' ? (
+                  {isUser ? (
                     <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                     </svg>
@@ -110,20 +143,21 @@ export default function Tutor() {
 
                 {/* Message Bubble */}
                 <div className={`rounded-2xl px-4 py-3 ${
-                  message.type === 'user' 
+                  isUser 
                     ? 'bg-indigo-600 text-white' 
                     : 'bg-white text-gray-900 shadow-md'
                 }`}>
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
                   <p className={`text-xs mt-1 ${
-                    message.type === 'user' ? 'text-indigo-200' : 'text-gray-400'
+                    isUser ? 'text-indigo-200' : 'text-gray-400'
                   }`}>
-                    {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
               </div>
             </div>
-          ))}
+          );
+          })}
 
           {/* Typing Indicator */}
           {isTyping && (
@@ -183,7 +217,7 @@ export default function Tutor() {
                   }}
                   placeholder="Ask me anything about your homework..."
                   rows="1"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-gray-900 placeholder-gray-400"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
                   style={{ minHeight: '50px', maxHeight: '150px' }}
                 />
               </div>
