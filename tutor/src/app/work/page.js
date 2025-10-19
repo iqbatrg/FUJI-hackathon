@@ -183,7 +183,15 @@ export default function Work() {
     if (pendingAudioUrl && audioRef.current) {
       audioRef.current.src = pendingAudioUrl;
       audioRef.current.load();
-      await playCurrentAudio();
+      try {
+        await audioRef.current.play();
+        setIsPlayingAudio(true);
+        setShowTapToPlay(false);
+        setPendingAudioUrl(null);
+      } catch (e) {
+        console.warn('Enable audio: play blocked', e);
+        setShowTapToPlay(true);
+      }
     }
   };
 
@@ -522,8 +530,13 @@ export default function Work() {
 
   return (
     <div {...getRootProps()} className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Hidden, DOM-attached audio element for mobile/iOS */}
-      <audio ref={audioRef} preload="auto" playsInline style={{ display: 'none' }} />
+      {/* Hidden, DOM-attached audio element for mobile/iOS (not display:none) */}
+      <audio
+        ref={audioRef}
+        preload="auto"
+        playsInline
+        style={{ position: 'fixed', left: '-9999px', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
+      />
 
       {/* Top Navigation Bar - Made Sticky */}
       <div className="sticky top-16 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm z-40">
@@ -880,10 +893,17 @@ export default function Work() {
           <button
             onClick={async () => {
               if (!pendingAudioUrl || !audioRef.current) return;
-              setAudioUnlocked(true);
-              audioRef.current.src = pendingAudioUrl;
-              audioRef.current.load();
-              await playCurrentAudio();
+              try {
+                audioRef.current.src = pendingAudioUrl;
+                audioRef.current.load();
+                await audioRef.current.play();
+                setIsPlayingAudio(true);
+                setShowTapToPlay(false);
+                setPendingAudioUrl(null);
+              } catch (e) {
+                console.warn('Tap to play: play blocked', e);
+                setShowTapToPlay(true);
+              }
             }}
             className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg"
           >
