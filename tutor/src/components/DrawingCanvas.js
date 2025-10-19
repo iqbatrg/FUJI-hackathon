@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 
-export default function DrawingCanvas({ width, height, onExport, isVisible, pageNumber, initialDrawing, onDrawingChange }) {
+const DrawingCanvas = forwardRef(({ width, height, onExport, isVisible, pageNumber, initialDrawing, onDrawingChange }, ref) => {
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [context, setContext] = useState(null);
@@ -86,7 +86,7 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
     
     if (tool === 'eraser') {
       context.globalCompositeOperation = 'destination-out';
-      context.lineWidth = brushSize * 3;
+      context.lineWidth = brushSize * 2; // Reduced from 3 to make eraser less aggressive
       context.globalAlpha = 1.0;
     } else if (tool === 'highlighter') {
       context.globalCompositeOperation = 'source-over';
@@ -113,9 +113,16 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
     context.beginPath();
     context.moveTo(coords.x, coords.y);
     
-    // Draw a dot immediately for single clicks/taps
-    context.lineTo(coords.x + 0.1, coords.y + 0.1);
-    context.stroke();
+    // For eraser, use smaller strokes to prevent erasing everything
+    if (tool === 'eraser') {
+      // Start a new path for each stroke segment
+      context.arc(coords.x, coords.y, context.lineWidth / 2, 0, Math.PI * 2);
+      context.fill();
+    } else {
+      // Draw a dot immediately for single clicks/taps
+      context.lineTo(coords.x + 0.1, coords.y + 0.1);
+      context.stroke();
+    }
   };
 
   const draw = (e) => {
@@ -134,6 +141,8 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
     if (isDrawing && context) {
       context.closePath();
       setIsDrawing(false);
+      
+      // Only save to history after a complete stroke (not every pixel)
       saveToHistory(canvasRef.current);
     }
   };
@@ -203,6 +212,11 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
   };
 
   const quickColors = ['#000000', '#FF0000', '#0000FF', '#00FF00', '#FFFF00', '#FF00FF'];
+
+  // Expose the canvas ref to parent component
+  useImperativeHandle(ref, () => ({
+    getCanvas: () => canvasRef.current
+  }));
 
   return (
     <div className="relative w-full h-full">
@@ -377,4 +391,8 @@ export default function DrawingCanvas({ width, height, onExport, isVisible, page
       />
     </div>
   );
-}
+});
+
+DrawingCanvas.displayName = 'DrawingCanvas';
+
+export default DrawingCanvas;

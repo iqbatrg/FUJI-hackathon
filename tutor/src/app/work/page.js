@@ -33,10 +33,13 @@ export default function Work() {
   const [showFileDrawer, setShowFileDrawer] = useState(false);
   const [isDrawingMode, setIsDrawingMode] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [pageDrawings, setPageDrawings] = useState({}); // Store drawings per page
+  const [fileDrawings, setFileDrawings] = useState({}); // Store drawings per file, then per page
+  const [isProcessingOCR, setIsProcessingOCR] = useState(false);
+  const [ocrResult, setOcrResult] = useState(null);
   const fileInputRef = useRef(null);
   const pdfPageRef = useRef(null);
   const drawingCanvasRef = useRef(null);
+  const screenshotTimerRef = useRef(null);
 
   // Set page width on client side
   useEffect(() => {
@@ -107,7 +110,7 @@ export default function Work() {
     setSelectedFile(file);
     setShowFileDrawer(false);
     setPageNumber(1);
-    setPageDrawings({}); // Clear drawings when switching files
+    setFileDrawings({}); // Clear drawings when switching files
   };
 
   const handleAddFiles = () => {
@@ -118,6 +121,130 @@ export default function Work() {
     const files = Array.from(event.target.files);
     onDrop(files);
   };
+
+  // Function to capture PDF page with drawings and send to backend
+  const captureAndUploadScreenshot = useCallback(async () => {
+    console.log('📸 captureAndUploadScreenshot called!');
+    console.log('selectedFile:', selectedFile);
+    console.log('pdfPageRef.current:', pdfPageRef.current);
+    
+    if (!selectedFile || !pdfPageRef.current) {
+      console.error('❌ Missing selectedFile or pdfPageRef');
+      return;
+    }
+
+    try {
+      setIsProcessingOCR(true);
+      console.log('✨ Capturing screenshot for OCR...');
+
+      // Wait a bit to ensure all drawings are fully rendered
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Create a temporary canvas to combine PDF and drawings
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = pageWidth;
+      tempCanvas.height = pageHeight;
+      const tempCtx = tempCanvas.getContext('2d');
+
+      console.log('Canvas size:', pageWidth, 'x', pageHeight);
+
+      // Step 1: Draw the PDF page
+      const pdfCanvas = pdfPageRef.current.querySelector('canvas');
+      if (pdfCanvas) {
+        console.log('✅ PDF canvas found, size:', pdfCanvas.width, 'x', pdfCanvas.height);
+        tempCtx.drawImage(pdfCanvas, 0, 0, pageWidth, pageHeight);
+      } else {
+        console.warn('⚠️ No PDF canvas found');
+      }
+
+      // Step 2: Draw the annotations on top if they exist
+      if (isDrawingMode && drawingCanvasRef.current) {
+        const drawingCanvas = drawingCanvasRef.current.getCanvas();
+        if (drawingCanvas) {
+          console.log('✅ Drawing canvas found, size:', drawingCanvas.width, 'x', drawingCanvas.height);
+          console.log('Drawing canvas has content:', drawingCanvas.toDataURL().length > 1000);
+          tempCtx.drawImage(drawingCanvas, 0, 0, pageWidth, pageHeight);
+        } else {
+          console.warn('⚠️ No drawing canvas found via ref');
+        }
+      } else {
+        console.log('ℹ️ Drawing mode not active or no ref');
+      }
+
+      // Convert to blob
+      console.log('🔄 Converting canvas to blob...');
+      const blob = await new Promise(resolve => tempCanvas.toBlob(resolve, 'image/png', 1.0));
+      console.log('✅ Blob created, size:', blob.size, 'bytes');
+      
+      // Debug: Show the combined image
+      const debugUrl = URL.createObjectURL(blob);
+      console.log('🔍 Debug image URL:', debugUrl);
+      window.open(debugUrl); // Opens to show what's being sent
+      
+      // Create FormData and send to backend
+      const formData = new FormData();
+      formData.append('image', blob, 'screenshot.png');
+
+      console.log('📤 Sending to backend at http://localhost:8000/api/ocr ...');
+      const response = await fetch('http://localhost:8000/api/ocr', {
+        method: 'POST',
+        body: formData,
+      });
+
+      console.log('📥 Response status:', response.status);
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log('✅ OCR Result received:', result);
+        
+        // Check if there's an error in the response
+        if (result.error) {
+          console.error('⚠️ Mathpix error:', result.error);
+        }
+        
+        // Check if we got any actual content
+        if (!result.text && !result.latex) {
+          console.warn('⚠️ No text or LaTeX detected in image');
+        }
+        
+        setOcrResult(result);
+      } else {
+        const errorText = await response.text();
+        console.error('❌ Failed to upload screenshot:', response.statusText, errorText);
+      }
+    } catch (error) {
+      console.error('❌ Error capturing/uploading screenshot:', error);
+    } finally {
+      setIsProcessingOCR(false);
+      console.log('✅ Processing complete');
+    }
+  }, [selectedFile, pdfPageRef, pageWidth, pageHeight, isDrawingMode, drawingCanvasRef]);
+
+  // Debounce function to trigger screenshot 5 seconds after drawing stops
+  const handleDrawingChange = useCallback(() => {
+    console.log('🎨 Drawing detected! Starting 5-second timer...');
+    
+    // Clear existing timer
+    if (screenshotTimerRef.current) {
+      clearTimeout(screenshotTimerRef.current);
+      console.log('⏰ Cleared previous timer');
+    }
+
+    // Set new timer for 5 seconds
+    screenshotTimerRef.current = setTimeout(() => {
+      console.log('✅ 5 seconds of inactivity detected, capturing screenshot...');
+      captureAndUploadScreenshot();
+    }, 5000);
+  }, [captureAndUploadScreenshot]);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (screenshotTimerRef.current) {
+        clearTimeout(screenshotTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleExportPDF = async () => {
     setShowExportModal(true);
@@ -143,8 +270,8 @@ export default function Work() {
       }
 
       // Get the drawing for current page
-      if (pageDrawings[pageNumber]) {
-        pdf.addImage(pageDrawings[pageNumber], 'PNG', 0, 0, pageWidth, pageHeight);
+      if (fileDrawings[selectedFile.id] && fileDrawings[selectedFile.id][pageNumber]) {
+        pdf.addImage(fileDrawings[selectedFile.id][pageNumber], 'PNG', 0, 0, pageWidth, pageHeight);
       }
 
       // Save the PDF
@@ -199,8 +326,8 @@ export default function Work() {
         pdf.addImage(pageImageData, 'PNG', 0, 0, viewport.width, viewport.height);
         
         // Add drawing for this page if it exists
-        if (pageDrawings[i]) {
-          pdf.addImage(pageDrawings[i], 'PNG', 0, 0, viewport.width, viewport.height);
+        if (fileDrawings[selectedFile.id] && fileDrawings[selectedFile.id][i]) {
+          pdf.addImage(fileDrawings[selectedFile.id][i], 'PNG', 0, 0, viewport.width, viewport.height);
         }
       }
 
@@ -222,6 +349,12 @@ export default function Work() {
           <h1 className="text-lg font-semibold text-gray-800">
             {selectedFile ? selectedFile.name : 'PDF Workspace'}
           </h1>
+          {isProcessingOCR && (
+            <div className="flex items-center space-x-2 text-sm text-indigo-600">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"></div>
+              <span>Processing OCR...</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center space-x-3">
@@ -286,8 +419,11 @@ export default function Work() {
 
           {/* Files Button */}
           <button
-            onClick={() => setShowFileDrawer(!showFileDrawer)}
-            className="flex items-center space-x-2 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowFileDrawer(!showFileDrawer);
+            }}
+            className="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -298,7 +434,7 @@ export default function Work() {
           {/* Add PDF Button */}
           <button
             onClick={handleAddFiles}
-            className="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm"
+            className="flex items-center space-x-2 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -406,12 +542,16 @@ export default function Work() {
                       ref={drawingCanvasRef}
                       isVisible={isDrawingMode}
                       pageNumber={pageNumber}
-                      initialDrawing={pageDrawings[pageNumber]}
+                      initialDrawing={fileDrawings[selectedFile.id]?.[pageNumber]}
                       onDrawingChange={(drawingData) => {
-                        setPageDrawings(prev => ({
+                        setFileDrawings(prev => ({
                           ...prev,
-                          [pageNumber]: drawingData
+                          [selectedFile.id]: {
+                            ...prev[selectedFile.id],
+                            [pageNumber]: drawingData
+                          }
                         }));
+                        handleDrawingChange(); // Trigger screenshot timer
                       }}
                     />
                   </div>
@@ -526,6 +666,59 @@ export default function Work() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
             <p className="text-xl font-medium">Drop your PDF files here</p>
+          </div>
+        </div>
+      )}
+
+      {/* OCR Result Panel */}
+      {ocrResult && (
+        <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl border-2 border-indigo-200 p-4 max-w-md z-50">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-lg font-bold text-gray-900 flex items-center space-x-2">
+              <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>OCR Result</span>
+            </h3>
+            <button
+              onClick={() => setOcrResult(null)}
+              className="p-1 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-600"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="space-y-2 max-h-64 overflow-y-auto">
+            {ocrResult.error && (
+              <div className="bg-red-50 rounded p-3">
+                <p className="text-xs font-semibold text-red-600 mb-1">Error:</p>
+                <p className="text-sm text-red-900">{ocrResult.error}</p>
+              </div>
+            )}
+            {ocrResult.text && (
+              <div className="bg-gray-50 rounded p-3">
+                <p className="text-xs font-semibold text-gray-600 mb-1">Text:</p>
+                <p className="text-sm text-gray-900">{ocrResult.text}</p>
+              </div>
+            )}
+            {ocrResult.latex && (
+              <div className="bg-indigo-50 rounded p-3">
+                <p className="text-xs font-semibold text-indigo-600 mb-1">LaTeX:</p>
+                <code className="text-xs text-gray-900 break-all">{ocrResult.latex}</code>
+              </div>
+            )}
+            {!ocrResult.text && !ocrResult.latex && !ocrResult.error && (
+              <div className="bg-yellow-50 rounded p-3">
+                <p className="text-xs font-semibold text-yellow-600 mb-1">No content detected</p>
+                <p className="text-sm text-yellow-900">Mathpix couldn&apos;t detect any text or math in the image. Try drawing more clearly or with darker colors.</p>
+              </div>
+            )}
+            {ocrResult.confidence !== undefined && ocrResult.confidence > 0 && (
+              <div className="text-xs text-gray-500">
+                Confidence: {(ocrResult.confidence * 100).toFixed(1)}%
+              </div>
+            )}
           </div>
         </div>
       )}
