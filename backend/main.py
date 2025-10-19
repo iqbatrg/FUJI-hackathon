@@ -30,6 +30,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["session-id", "analysis-json"],
 )
 
 MATHPIX_ID = os.getenv("MATHPIX_ID")
@@ -56,6 +57,7 @@ async def preflight_handler(rest_of_path: str):
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "*",
             "Access-Control-Allow-Headers": "*",
+            "Access-Control-Expose-Headers": "session-id, analysis-json",
         },
     )
 
