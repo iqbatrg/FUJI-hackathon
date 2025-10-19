@@ -13,7 +13,7 @@ from elevenlabs import ElevenLabs
 # ------------------------------------------------------------
 # CONFIG
 # ------------------------------------------------------------
-TEST_MODE = True
+TEST_MODE = False
 load_dotenv()
 
 app = FastAPI(title="Tutor OCR")
