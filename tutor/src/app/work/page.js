@@ -265,6 +265,69 @@ export default function Work() {
     }
   };
 
+  // Wait for the PDF canvas to render
+  const waitForPdfCanvasReady = useCallback(async (timeoutMs = 3000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      const canvas = pdfPageRef.current?.querySelector('canvas');
+      if (canvas) return true;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return false;
+  }, []);
+
+  // Function to analyze OCR result with Gemini and get audio feedback
+  const analyzeOCRResult = useCallback(async (ocrData, prevContext = '') => {
+    if (!ocrData && !prevContext) {
+      console.log('ℹ️ Nothing to analyze');
+      return;
+    }
+
+    try {
+      setIsProcessingAnalysis(true);
+      console.log('🧠 Analyzing OCR + voice context with Gemini...');
+
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const formData = new FormData();
+      const mathpixText = (ocrData && (ocrData.latex || ocrData.text)) ? (ocrData.latex || ocrData.text) : '';
+      formData.append('mathpix_text', mathpixText);
+      formData.append('prev_context', prevContext || '');
+      if (sessionId) formData.append('session_id', sessionId);
+
+      const response = await fetch(`${apiUrl}/api/analyze`, { method: 'POST', body: formData });
+      console.log('📥 Analysis response status:', response.status);
+
+      if (response.ok) {
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('audio')) {
+          const sessionIdHeader = response.headers.get('session-id');
+          const analysisJsonHeader = response.headers.get('analysis-json');
+          if (sessionIdHeader) setSessionId(sessionIdHeader);
+          if (analysisJsonHeader) {
+            try { setAnalysisResult(JSON.parse(analysisJsonHeader)); } catch {}
+          }
+          const audioBlob = await response.blob();
+          if (audioBlob.size > 0) {
+            const audioUrl = URL.createObjectURL(audioBlob);
+            if (!audioUnlocked) { setPendingAudioUrl(audioUrl); setShowTapToPlay(true); return; }
+            audioRef.current.src = audioUrl; audioRef.current.load(); await playCurrentAudio();
+          }
+        } else {
+          const result = await response.json();
+          console.log('✅ Analysis result (no audio):', result);
+          if (result.session_id) setSessionId(result.session_id);
+          if (result.analysis) setAnalysisResult(result.analysis);
+        }
+      } else {
+        console.error('❌ Failed to analyze OCR result:', await response.text());
+      }
+    } catch (error) {
+      console.error('❌ Error analyzing OCR result:', error);
+    } finally {
+      setIsProcessingAnalysis(false);
+    }
+  }, [sessionId, audioUnlocked, playCurrentAudio]);
+
   // OCR capture only (no analyze) used when voice starts
   const captureOcrOnly = useCallback(async () => {
     if (!selectedFile) {
@@ -386,69 +449,6 @@ export default function Work() {
     } catch (e) {
       console.error('Failed to stop listening', e);
     }
-  }, []);
-
-  // Function to analyze OCR result with Gemini and get audio feedback
-  const analyzeOCRResult = useCallback(async (ocrData, prevContext = '') => {
-    if (!ocrData && !prevContext) {
-      console.log('ℹ️ Nothing to analyze');
-      return;
-    }
-
-    try {
-      setIsProcessingAnalysis(true);
-      console.log('🧠 Analyzing OCR + voice context with Gemini...');
-
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const formData = new FormData();
-      const mathpixText = (ocrData && (ocrData.latex || ocrData.text)) ? (ocrData.latex || ocrData.text) : '';
-      formData.append('mathpix_text', mathpixText);
-      formData.append('prev_context', prevContext || '');
-      if (sessionId) formData.append('session_id', sessionId);
-
-      const response = await fetch(`${apiUrl}/api/analyze`, { method: 'POST', body: formData });
-      console.log('📥 Analysis response status:', response.status);
-
-      if (response.ok) {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('audio')) {
-          const sessionIdHeader = response.headers.get('session-id');
-          const analysisJsonHeader = response.headers.get('analysis-json');
-          if (sessionIdHeader) setSessionId(sessionIdHeader);
-          if (analysisJsonHeader) {
-            try { setAnalysisResult(JSON.parse(analysisJsonHeader)); } catch {}
-          }
-          const audioBlob = await response.blob();
-          if (audioBlob.size > 0) {
-            const audioUrl = URL.createObjectURL(audioBlob);
-            if (!audioUnlocked) { setPendingAudioUrl(audioUrl); setShowTapToPlay(true); return; }
-            audioRef.current.src = audioUrl; audioRef.current.load(); await playCurrentAudio();
-          }
-        } else {
-          const result = await response.json();
-          console.log('✅ Analysis result (no audio):', result);
-          if (result.session_id) setSessionId(result.session_id);
-          if (result.analysis) setAnalysisResult(result.analysis);
-        }
-      } else {
-        console.error('❌ Failed to analyze OCR result:', await response.text());
-      }
-    } catch (error) {
-      console.error('❌ Error analyzing OCR result:', error);
-    } finally {
-      setIsProcessingAnalysis(false);
-    }
-  }, [sessionId, audioUnlocked]);
-
-  // Wait for the PDF canvas to render
-  const waitForPdfCanvasReady = useCallback(async (timeoutMs = 3000) => {
-    const start = Date.now();
-    while (Date.now() - start < timeoutMs) {
-      const canvas = pdfPageRef.current?.querySelector('canvas');
-      if (canvas) return true;
-      await new Promise(r => setTimeout(r, 100));
-    }
-    return false;
   }, []);
 
   // Function to capture PDF page with drawings and send to backend
