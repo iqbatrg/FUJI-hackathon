@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 import requests, base64, os
 from dotenv import load_dotenv
 
@@ -18,6 +19,7 @@ app = FastAPI(title="tutor OCR")
 origins = [
     "http://localhost:3000",
     "https://fuji-hackathon-xfen3.vercel.app",
+    "https://fuji-hackathon.vercel.app",
 ]
 
 app.add_middleware(
