@@ -379,8 +379,10 @@ export default function Work() {
   // Function to capture PDF page with drawings and send to backend
   const captureAndUploadScreenshot = useCallback(async (prevContext = '') => {
     console.log('📸 captureAndUploadScreenshot called! prevContext:', prevContext);
+    // If no PDF loaded or ref not ready, proceed with voice-only analysis
     if (!selectedFile || !pdfPageRef.current) {
-      console.error('❌ Missing selectedFile or pdfPageRef');
+      console.warn('ℹ️ No PDF selected or PDF view not ready; analyzing voice context only');
+      await analyzeOCRResult(null, prevContext);
       return;
     }
 
