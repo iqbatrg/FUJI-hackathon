@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "main.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "main.py"
+    }
+  ],
+  "env": {
+    "MATHPIX_APP_ID": "@mathpix_app_id",
+    "MATHPIX_APP_KEY": "@mathpix_app_key"
+  }
+}
