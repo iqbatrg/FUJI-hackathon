@@ -18,7 +18,11 @@ app = FastAPI(title="tutor OCR")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:3000",
+        "https://tutor-phi-plum.vercel.app",
+        "https://fuji-hackathon.vercel.app/",
+    ],
     allow_credentials = True,
     allow_methods=["*"],
     allow_headers=["*"],
