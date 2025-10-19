@@ -9,6 +9,8 @@ import json
 from uuid import uuid4
 from typing import Dict, List
 
+TEST_MODE = True
+
 
 load_dotenv()
 app = FastAPI(title="tutor OCR")
@@ -88,31 +90,35 @@ async def analyze_math_step(
 
         # ---- Gemini reasoning ----
         prompt = f"""
-        You are an AI math tutor evaluating OCR math text.
-        Input text (from OCR): {mathpix_text}
-        Previous context: {prev_context}
-        Context of prior steps: {combined_context}
+You are an AI math tutor evaluating a student's written work. The OCR text below was detected from their notes:
 
-        TASKS:
-        1. Determine if Mathpix made a reading error (e.g., missing symbols, wrong signs).
-        2. If there is an error and the correction is obvious, work with the correction
-           (state it as well in the later script). If it is not obvious, ask for clarification.
-        3. Determine if the student's work is correct so far.
-        4. If correct, set "needs_feedback" = false.
-           If not, pinpoint the error and write a short friendly voice script that guides
-           the student toward the right direction (for ElevenLabs).
+{mathpix_text}
 
-        Respond ONLY in valid JSON format:
-        {{
-          "ocr_error": "none / likely_error / unclear",
-          "correction": "string or empty",
-          "needs_feedback": true/false,
-          "student_error": "description of what went wrong",
-          "elevenlabs_script": "short 1-2 sentence voice hint"
-        }}
-        """
+Previous context: {prev_context}
+Prior work: {combined_context}
 
-        model = genai.GenerativeModel("gemini-1.5-flash")
+TASKS:
+There is a chance multiple questions, are shown, in this case, evaluate which one is currently being worked on, and use that one for your output DO NOT take into account what might be multiple problems as one problem
+1. Identify if the OCR output contains any obvious reading or symbol errors (e.g. wrong sign, missing variable).
+2. Independently compute or reason through what the correct next step or solution should be.
+3. Compare the student's step with the correct mathematical reasoning.
+4. If their work is correct so far, set "needs_feedback" = false.
+5. If they have shown no work so far, this is not incorrect, so "needs_feedback" = false, but if their is some work that doesn't logically add up, this is "needs_feedback" = true
+6. If there is any mathematical or reasoning mistake, set "needs_feedback" = true, and describe the error precisely.
+7. Write a short, supportive 1–2 sentence coaching line for ElevenLabs to read aloud, helping the student think about what went wrong.
+
+Respond ONLY with valid JSON (no code blocks or backticks):
+{{
+  "ocr_error": "none / likely_error / unclear",
+  "correction": "string or empty",
+  "needs_feedback": true/false,
+  "student_error": "short description of the math error if any",
+  "elevenlabs_script": "short encouraging voice message"
+}}
+"""
+
+
+        model = genai.GenerativeModel("gemini-2.5-flash")
         gemini_response = model.generate_content(prompt)
 
         try:
@@ -126,16 +132,22 @@ async def analyze_math_step(
         # ---- ElevenLabs generation ----
         audio_path = None
         if data.get("needs_feedback") and data.get("elevenlabs_script"):
-            audio_response = eleven_client.text_to_speech.convert(
-                voice=VOICE,
-                model_id="eleven_multilingual_v2",
-                text=data["elevenlabs_script"],
-            )
-            audio_path = f"{session_id}_feedback.mp3"
-            with open(audio_path, "wb") as f:
-                f.write(audio_response)
+            if(not TEST_MODE):
+                audio_response = eleven_client.text_to_speech.convert(
+                    voice=VOICE,
+                    model_id="eleven_multilingual_v2",
+                    text=data["elevenlabs_script"],
+                )
+                    
+                audio_path = f"{session_id}_feedback.mp3"
+                with open(audio_path, "wb") as f:
+                    f.write(audio_response)
 
-        return {"session_id": session_id, "analysis": data, "audio_file": audio_path}
+                return {"session_id": session_id, "analysis": data, "audio_file": audio_path}
+            
+        
+        return {"session_id": session_id, "analysis": data, "audio_file": None}
+
 
     except Exception as e:
         return {"error": str(e)}
