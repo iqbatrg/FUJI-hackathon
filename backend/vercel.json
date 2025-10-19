@@ -11,11 +11,5 @@
       "src": "/(.*)",
       "dest": "main.py"
     }
-  ],
-  "env": {
-    "MATHPIX_ID": "@MATHPIX_ID",
-    "MATHPIX_KEY": "@MATHPIX_KEY",
-    "GEMINI_API_KEY": "@GEMINI_API_KEY",
-    "ELEVEN_API_KEY": "@ELEVEN_API_KEY"
-  }
+  ]
 }
