@@ -2,6 +2,8 @@ from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 import requests, base64, os
 from dotenv import load_dotenv
+from fastapi.staticfiles import StaticFiles
+
 
 import google.generativeai as genai
 from elevenlabs import ElevenLabs
@@ -14,6 +16,7 @@ TEST_MODE = True
 
 load_dotenv()
 app = FastAPI(title="tutor OCR")
+app.mount("/audio", StaticFiles(directory="."), name="audio")
 
 origins = [
     "http://localhost:3000",
