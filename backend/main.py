@@ -1,6 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
+from pydantic import BaseModel
 import requests, base64, os, io, json
 from dotenv import load_dotenv
 from uuid import uuid4
@@ -220,3 +221,33 @@ Respond ONLY in valid JSON:
 
     except Exception as e:
         return {"error": str(e)}
+
+
+# Simple request model to control voice assistant state
+class VoiceToggle(BaseModel):
+    voice_enabled: bool
+
+# ------------------------------------------------------------
+# VOICE ASSISTANT SETTINGS
+# ------------------------------------------------------------
+@app.get("/api/voice")
+def get_voice_status():
+    """Return current voice assistant state.
+    voice_enabled = not TEST_MODE
+    test_mode = TEST_MODE
+    """
+    return {"voice_enabled": not TEST_MODE, "test_mode": TEST_MODE}
+
+@app.post("/api/voice")
+async def set_voice_status(toggle: VoiceToggle):
+    """Set voice assistant state. voice_enabled=true => TEST_MODE=False."""
+    global TEST_MODE
+    TEST_MODE = not toggle.voice_enabled
+    return {"voice_enabled": not TEST_MODE, "test_mode": TEST_MODE}
+
+@app.post("/api/voice/toggle")
+async def toggle_voice_status():
+    """Toggle voice assistant state."""
+    global TEST_MODE
+    TEST_MODE = not TEST_MODE
+    return {"voice_enabled": not TEST_MODE, "test_mode": TEST_MODE}
