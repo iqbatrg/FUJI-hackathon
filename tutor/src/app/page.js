@@ -25,7 +25,7 @@ export default function Home() {
             
             <h1 className="text-6xl md:text-7xl font-extrabold mb-6 leading-tight">
               <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                Fuji Voice
+                FujiVoice
               </span>
             </h1>
             
