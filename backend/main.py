@@ -191,10 +191,11 @@ Respond ONLY in valid JSON:
                 "audio_file": "TEST_MODE_ENABLED",
             }
 
-        audio_response = eleven_client.text_to_speech.convert(
-            voice=VOICE,
-            model_id="eleven_multilingual_v2",
+        # Updated ElevenLabs API call with correct method signature
+        audio_response = eleven_client.generate(
             text=data["elevenlabs_script"],
+            voice=VOICE,
+            model="eleven_multilingual_v2"
         )
 
         # Stream audio back to frontend
