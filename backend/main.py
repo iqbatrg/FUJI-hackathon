@@ -183,8 +183,32 @@ Respond ONLY in valid JSON:
         # --- Save step in memory ---
         SESSION_MEMORY.setdefault(session_id, []).append(mathpix_text)
 
-        # --- Handle ElevenLabs feedback ---
-        if not data.get("needs_feedback") or not data.get("elevenlabs_script"):
+        # --- Decide whether to speak ---
+        voice_mode = bool(prev_context and prev_context.strip())
+        eleven_script = (data.get("elevenlabs_script") or "").strip() if isinstance(data, dict) else ""
+
+        # If this was a voice request, ensure we respond with audio even if no mistake
+        should_speak = False
+        if voice_mode:
+            should_speak = True
+        elif data.get("needs_feedback") and eleven_script:
+            should_speak = True
+
+        # If we need to speak but have no script, synthesize a short one
+        if should_speak and not eleven_script:
+            # Prefer a correction or student_error; otherwise summarize
+            correction = (data.get("correction") or "").strip()
+            student_error = (data.get("student_error") or "").strip()
+            if correction:
+                eleven_script = f"Quick tip: {correction}"
+            elif student_error:
+                eleven_script = f"Heads up: {student_error}."
+            else:
+                # Fall back to a generic helpful nudge
+                eleven_script = "Got it. Keep going—focus on the next clear step and check your operations carefully."
+            data["elevenlabs_script"] = eleven_script
+
+        if not should_speak:
             return {"session_id": session_id, "analysis": data, "audio_file": None}
 
         if TEST_MODE:
@@ -199,7 +223,7 @@ Respond ONLY in valid JSON:
         audio_response = eleven_client.text_to_speech.convert(
             voice_id=VOICE_ID,
             model_id="eleven_flash_v2_5",
-            text=data["elevenlabs_script"],
+            text=eleven_script,
             output_format="mp3_44100_128",
         )
 
