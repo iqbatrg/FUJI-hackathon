@@ -53,6 +53,7 @@ export default function Work() {
   const [isListening, setIsListening] = useState(false);
   const [speechTranscript, setSpeechTranscript] = useState('');
   const recognitionRef = useRef(null);
+  const pendingOcrPromiseRef = useRef(null);
 
   // Refs for pinch-to-zoom
   const pinchStartDistanceRef = useRef(null);
@@ -264,6 +265,57 @@ export default function Work() {
     }
   };
 
+  // OCR capture only (no analyze) used when voice starts
+  const captureOcrOnly = useCallback(async () => {
+    if (!selectedFile) {
+      console.warn('ℹ️ captureOcrOnly: No PDF selected');
+      return null;
+    }
+    if (!pdfPageRef.current || !pdfPageRef.current.querySelector('canvas')) {
+      console.log('⏳ captureOcrOnly: waiting for PDF canvas...');
+      const ready = await waitForPdfCanvasReady(3000);
+      if (!ready) {
+        console.warn('⚠️ captureOcrOnly: PDF canvas not ready');
+        return null;
+      }
+    }
+
+    try {
+      setIsProcessingOCR(true);
+      // small delay to ensure drawings rendered
+      await new Promise(r => setTimeout(r, 200));
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = effectiveWidth;
+      tempCanvas.height = effectiveHeight;
+      const tempCtx = tempCanvas.getContext('2d');
+
+      const pdfCanvas = pdfPageRef.current.querySelector('canvas');
+      if (pdfCanvas) tempCtx.drawImage(pdfCanvas, 0, 0, effectiveWidth, effectiveHeight);
+      if (drawingCanvasRef.current) {
+        const drawingCanvas = drawingCanvasRef.current.getCanvas();
+        if (drawingCanvas) tempCtx.drawImage(drawingCanvas, 0, 0, effectiveWidth, effectiveHeight);
+      }
+
+      const blob = await new Promise(resolve => tempCanvas.toBlob(resolve, 'image/png', 1.0));
+      const formData = new FormData();
+      formData.append('image', blob, 'screenshot.png');
+
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const resp = await fetch(`${apiUrl}/api/ocr`, { method: 'POST', body: formData });
+      console.log('📥 captureOcrOnly OCR status:', resp.status);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      setOcrResult(data);
+      return data;
+    } catch (e) {
+      console.error('captureOcrOnly failed', e);
+      return null;
+    } finally {
+      setIsProcessingOCR(false);
+    }
+  }, [selectedFile, pdfPageRef, effectiveWidth, effectiveHeight, drawingCanvasRef, waitForPdfCanvasReady]);
+
   // Start speech recognition
   const startListening = useCallback(() => {
     try {
@@ -297,21 +349,33 @@ export default function Work() {
       recognition.onend = () => {
         setIsListening(false);
         recognitionRef.current = null;
-        // When user stops (or auto ends), trigger OCR+analyze with transcript if any
         const transcript = (speechTranscript || finalText || '').trim();
-        if (transcript) {
-          captureAndUploadScreenshot(transcript);
-        }
+        (async () => {
+          let ocrData = null;
+          try {
+            if (pendingOcrPromiseRef.current) {
+              ocrData = await pendingOcrPromiseRef.current;
+            }
+          } catch (e) {
+            console.warn('Pending OCR failed', e);
+          } finally {
+            pendingOcrPromiseRef.current = null;
+          }
+          await analyzeOCRResult(ocrData, transcript);
+        })();
       };
 
       recognitionRef.current = recognition;
       setSpeechTranscript('');
       setIsListening(true);
       recognition.start();
+
+      // kick off OCR capture immediately on talk start
+      pendingOcrPromiseRef.current = captureOcrOnly();
     } catch (e) {
       console.error('Failed to start listening', e);
     }
-  }, [isListening, speechTranscript]);
+  }, [isListening, speechTranscript, captureOcrOnly, analyzeOCRResult]);
 
   // Stop speech recognition
   const stopListening = useCallback(() => {
@@ -1119,15 +1183,3 @@ export default function Work() {
             
             {analysisResult.ocr_error && analysisResult.ocr_error !== 'none' && (
               <div className="bg-yellow-50 rounded p-3">
-                <p className="text-xs font-semibold text-yellow-600 mb-1">OCR Note:</p>
-                <p className="text-sm text-yellow-900">
-                  {analysisResult.ocr_error === 'likely_error' ? 'There may be a reading error in the detected text' : 'The text detection is unclear'}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
