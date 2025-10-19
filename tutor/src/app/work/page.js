@@ -535,29 +535,28 @@ export default function Work() {
                 </Document>
                 
                 {/* Drawing Canvas Overlay */}
-                {isDrawingMode && (
-                  <div className="drawing-canvas absolute inset-0 pointer-events-auto">
-                    <DrawingCanvas 
-                      key={`page-${pageNumber}`}
-                      width={pageWidth} 
-                      height={pageHeight}
-                      ref={drawingCanvasRef}
-                      isVisible={isDrawingMode}
-                      pageNumber={pageNumber}
-                      initialDrawing={fileDrawings[selectedFile.id]?.[pageNumber]}
-                      onDrawingChange={(drawingData) => {
-                        setFileDrawings(prev => ({
-                          ...prev,
-                          [selectedFile.id]: {
-                            ...prev[selectedFile.id],
-                            [pageNumber]: drawingData
-                          }
-                        }));
-                        handleDrawingChange(); // Trigger screenshot timer
-                      }}
-                    />
-                  </div>
-                )}
+                <div className="drawing-canvas absolute inset-0 pointer-events-auto">
+                  <DrawingCanvas 
+                    key={`page-${pageNumber}`}
+                    width={pageWidth} 
+                    height={pageHeight}
+                    ref={drawingCanvasRef}
+                    isVisible={true}
+                    drawingEnabled={isDrawingMode}
+                    pageNumber={pageNumber}
+                    initialDrawing={fileDrawings[selectedFile.id]?.[pageNumber]}
+                    onDrawingChange={(drawingData) => {
+                      setFileDrawings(prev => ({
+                        ...prev,
+                        [selectedFile.id]: {
+                          ...prev[selectedFile.id],
+                          [pageNumber]: drawingData
+                        }
+                      }));
+                      handleDrawingChange(); // Trigger screenshot timer
+                    }}
+                  />
+                </div>
               </div>
             </div>
           ) : (
