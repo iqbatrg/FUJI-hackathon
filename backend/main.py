@@ -1,5 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 import requests, base64, os
 from dotenv import load_dotenv
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +22,7 @@ app.mount("/audio", StaticFiles(directory="."), name="audio")
 origins = [
     "http://localhost:3000",
     "https://fuji-hackathon-xfen3.vercel.app",
+    "https://fuji-hackathon.vercel.app",
 ]
 
 app.add_middleware(
