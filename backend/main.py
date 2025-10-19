@@ -15,10 +15,14 @@ TEST_MODE = True
 load_dotenv()
 app = FastAPI(title="tutor OCR")
 
+origins = [
+    "http://localhost:3000",
+    "https://fuji-hackathon-xfen3.vercel.app",
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials = True,
     allow_methods=["*"],
     allow_headers=["*"],
