@@ -1,23 +1,22 @@
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-import requests, base64, os
+from fastapi.responses import StreamingResponse, JSONResponse
+import requests, base64, os, io, json
 from dotenv import load_dotenv
-from fastapi.staticfiles import StaticFiles
-
-
-import google.generativeai as genai
-from elevenlabs import ElevenLabs
-import json
 from uuid import uuid4
 from typing import Dict, List
 
+import google.generativeai as genai
+from elevenlabs import ElevenLabs
+
+
+# ------------------------------------------------------------
+# CONFIG
+# ------------------------------------------------------------
 TEST_MODE = True
-
-
 load_dotenv()
-app = FastAPI(title="tutor OCR")
-app.mount("/audio", StaticFiles(directory="."), name="audio")
+
+app = FastAPI(title="Tutor OCR")
 
 origins = [
     "http://localhost:3000",
@@ -28,19 +27,28 @@ origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials = True,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 MATHPIX_ID = os.getenv("MATHPIX_ID")
 MATHPIX_KEY = os.getenv("MATHPIX_KEY")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+ELEVEN_API_KEY = os.getenv("ELEVEN_API_KEY")
 
+genai.configure(api_key=GEMINI_API_KEY)
+eleven_client = ElevenLabs(api_key=ELEVEN_API_KEY)
+VOICE = "Rachel"
+
+SESSION_MEMORY: Dict[str, List[str]] = {}
+
+
+# ------------------------------------------------------------
+# CORS PREFLIGHT HANDLER
+# ------------------------------------------------------------
 @app.options("/{rest_of_path:path}")
 async def preflight_handler(rest_of_path: str):
-    """
-    Handles preflight OPTIONS requests so browsers stop complaining about CORS.
-    """
     return JSONResponse(
         content={},
         headers={
@@ -50,33 +58,41 @@ async def preflight_handler(rest_of_path: str):
         },
     )
 
+
+# ------------------------------------------------------------
+# ROOT
+# ------------------------------------------------------------
 @app.get("/")
 def root():
     return {"message": "backend running"}
 
+
+# ------------------------------------------------------------
+# OCR ENDPOINT
+# ------------------------------------------------------------
 @app.post("/api/ocr")
 async def ocr_step(image: UploadFile = File(...)):
     try:
         img_bytes = await image.read()
-        img_b64 = base64.b64encode(img_bytes).decode()
-        print("Uploaded file size:", len(img_bytes))
+        if len(img_bytes) == 0:
+            return {"error": "Empty image file."}
+
         img_b64 = base64.b64encode(img_bytes).decode()
 
         response = requests.post(
             "https://api.mathpix.com/v3/text",
-            headers = {
-            "app_id": MATHPIX_ID,
-            "app_key": MATHPIX_KEY,
-            "Content-type": "application/json"
+            headers={
+                "app_id": MATHPIX_ID,
+                "app_key": MATHPIX_KEY,
+                "Content-type": "application/json",
             },
-            json = {
+            json={
                 "src": f"data:image/jpeg;base64,{img_b64}",
                 "formats": ["latex_styled", "mathml"],
-                "data_options": {"include_asciimath": True}
-            }
+                "data_options": {"include_asciimath": True},
+            },
         )
 
-        # Extract relevant data
         result = response.json()
         return {
             "latex": result.get("latex_styled", ""),
@@ -89,14 +105,9 @@ async def ocr_step(image: UploadFile = File(...)):
         return {"error": str(e)}
 
 
-# --- Gemini backend setup ---
-SESSION_MEMORY: Dict[str, List[str]] = {}
-
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-eleven_client = ElevenLabs(api_key=os.getenv("ELEVEN_API_KEY"))
-VOICE = "Rachel"
-
-
+# ------------------------------------------------------------
+# GEMINI + ELEVENLABS ANALYSIS ENDPOINT
+# ------------------------------------------------------------
 @app.post("/api/analyze")
 async def analyze_math_step(
     mathpix_text: str = Form(...),
@@ -104,44 +115,43 @@ async def analyze_math_step(
     session_id: str = Form(None),
 ):
     try:
-        # ---- Session management ----
+        # --- Session management ---
         if not session_id:
             session_id = str(uuid4())
 
         history = SESSION_MEMORY.get(session_id, [])
         combined_context = "\n\n".join(history[-5:])
 
-        # ---- Gemini reasoning ----
+        # --- Gemini reasoning ---
         prompt = f"""
-You are an AI math tutor evaluating a student's written work. The OCR text below was detected from their notes:
-
+You are an AI math tutor evaluating a student's written work.
+OCR text:
 {mathpix_text}
 
 Previous context: {prev_context}
 Prior work: {combined_context}
 
 TASKS:
-There is a chance multiple questions, are shown, in this case, evaluate which one is currently being worked on, and use that one for your output DO NOT take into account what might be multiple problems as one problem
+If multiple questions appear, pick the one currently being worked on.
 1. Identify if the OCR output contains any obvious reading or symbol errors (e.g. wrong sign, missing variable).
 2. Independently compute or reason through what the correct next step or solution should be.
-3. Compare the student's step with the correct mathematical reasoning.
-4. If their work is correct so far, set "needs_feedback" = false.
-5. If they have shown no work so far, this is not incorrect, so "needs_feedback" = false, but if their is some work that doesn't logically add up, this is "needs_feedback" = true
-6. If there is any mathematical or reasoning mistake, set "needs_feedback" = true, and describe the error precisely.
-7. Write a short, supportive 1–2 sentence coaching line for ElevenLabs to read aloud, helping the student think about what went wrong.
+3. Compare the student's step with the correct reasoning.
+4. If correct, set "needs_feedback" = false.
+5. If there is no visible work, also "needs_feedback" = false.
+6. If there is a mistake, set "needs_feedback" = true and describe it.
+7. Write a short, encouraging 1–2 sentence voice hint for ElevenLabs to say.
 
-Respond ONLY with valid JSON (no code blocks or backticks):
+Respond ONLY in valid JSON:
 {{
   "ocr_error": "none / likely_error / unclear",
   "correction": "string or empty",
   "needs_feedback": true/false,
-  "student_error": "short description of the math error if any",
+  "student_error": "short description",
   "elevenlabs_script": "short encouraging voice message"
 }}
 """
 
-
-        model = genai.GenerativeModel("gemini-2.5-flash")
+        model = genai.GenerativeModel("gemini-1.5-flash")
         gemini_response = model.generate_content(prompt)
 
         try:
@@ -149,28 +159,34 @@ Respond ONLY with valid JSON (no code blocks or backticks):
         except Exception:
             data = {"raw_text": gemini_response.text, "error": "JSON parse failed"}
 
-        # ---- Save step in session ----
+        # --- Save step in memory ---
         SESSION_MEMORY.setdefault(session_id, []).append(mathpix_text)
 
-        # ---- ElevenLabs generation ----
-        audio_path = None
-        if data.get("needs_feedback") and data.get("elevenlabs_script"):
-            if(not TEST_MODE):
-                audio_response = eleven_client.text_to_speech.convert(
-                    voice=VOICE,
-                    model_id="eleven_multilingual_v2",
-                    text=data["elevenlabs_script"],
-                )
-                    
-                audio_path = f"{session_id}_feedback.mp3"
-                with open(audio_path, "wb") as f:
-                    f.write(audio_response)
+        # --- Handle ElevenLabs feedback ---
+        if not data.get("needs_feedback") or not data.get("elevenlabs_script"):
+            return {"session_id": session_id, "analysis": data, "audio_file": None}
 
-                return {"session_id": session_id, "analysis": data, "audio_file": audio_path}
-            
-        
-        return {"session_id": session_id, "analysis": data, "audio_file": None}
+        if TEST_MODE:
+            # Skip ElevenLabs in test mode
+            return {
+                "session_id": session_id,
+                "analysis": data,
+                "audio_file": "TEST_MODE_ENABLED",
+            }
 
+        audio_response = eleven_client.text_to_speech.convert(
+            voice=VOICE,
+            model_id="eleven_multilingual_v2",
+            text=data["elevenlabs_script"],
+        )
+
+        # Stream audio back to frontend
+        audio_stream = io.BytesIO(audio_response)
+        headers = {
+            "session-id": session_id,
+            "analysis-json": json.dumps(data),
+        }
+        return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)
 
     except Exception as e:
         return {"error": str(e)}
