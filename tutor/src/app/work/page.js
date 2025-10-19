@@ -40,6 +40,10 @@ export default function Work() {
   const [analysisResult, setAnalysisResult] = useState(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [sessionId, setSessionId] = useState(null);
+  // Mobile-safe audio unlock + fallback
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [showTapToPlay, setShowTapToPlay] = useState(false);
+  const [pendingAudioUrl, setPendingAudioUrl] = useState(null);
   const fileInputRef = useRef(null);
   const pdfPageRef = useRef(null);
   const drawingCanvasRef = useRef(null);
@@ -144,6 +148,45 @@ export default function Work() {
     onDrop(files);
   };
 
+  // Helper to attach handlers and play the current audioRef src
+  const playCurrentAudio = async () => {
+    if (!audioRef.current) return;
+    // Set handlers each time
+    audioRef.current.onended = () => {
+      setIsPlayingAudio(false);
+      if (audioRef.current?.src?.startsWith('blob:')) {
+        try { URL.revokeObjectURL(audioRef.current.src); } catch {}
+      }
+    };
+    audioRef.current.onerror = () => {
+      setIsPlayingAudio(false);
+      if (audioRef.current?.src?.startsWith('blob:')) {
+        try { URL.revokeObjectURL(audioRef.current.src); } catch {}
+      }
+      setShowTapToPlay(true);
+    };
+
+    try {
+      await audioRef.current.play();
+      setIsPlayingAudio(true);
+      setShowTapToPlay(false);
+      setPendingAudioUrl(null);
+    } catch (e) {
+      // Autoplay likely blocked
+      setShowTapToPlay(true);
+    }
+  };
+
+  // One-time user gesture to unlock audio playback on mobile/iOS
+  const enableAudio = async () => {
+    setAudioUnlocked(true);
+    if (pendingAudioUrl && audioRef.current) {
+      audioRef.current.src = pendingAudioUrl;
+      audioRef.current.load();
+      await playCurrentAudio();
+    }
+  };
+
   // Function to analyze OCR result with Gemini and get audio feedback
   const analyzeOCRResult = useCallback(async (ocrData) => {
     if (!ocrData || (!ocrData.text && !ocrData.latex)) {
@@ -206,39 +249,25 @@ export default function Work() {
           console.log('🎵 Audio blob size:', audioBlob.size, 'bytes');
           
           if (audioBlob.size > 0) {
-            // Create audio URL and play
             const audioUrl = URL.createObjectURL(audioBlob);
-            
-            // Create or update audio element
-            if (audioRef.current) {
-              audioRef.current.src = audioUrl;
-            } else {
-              audioRef.current = new Audio(audioUrl);
+
+            // Always reuse the DOM audio element for better mobile support
+            if (!audioRef.current) {
+              // In case the element hasn't mounted yet
+              console.warn('Audio element not ready');
             }
-            
-            // Play audio with feedback
-            setIsPlayingAudio(true);
-            
-            audioRef.current.onended = () => {
-              setIsPlayingAudio(false);
-              URL.revokeObjectURL(audioUrl); // Clean up
-              console.log('🎵 Audio playback finished');
-            };
-            
-            audioRef.current.onerror = (e) => {
-              setIsPlayingAudio(false);
-              URL.revokeObjectURL(audioUrl);
-              console.error('❌ Audio playback error:', e);
-            };
-            
-            try {
-              await audioRef.current.play();
-              console.log('🎵 Audio playback started');
-            } catch (playError) {
-              console.error('❌ Failed to play audio:', playError);
-              setIsPlayingAudio(false);
-              URL.revokeObjectURL(audioUrl);
+
+            // If audio not unlocked yet (mobile), defer and prompt tap
+            if (!audioUnlocked) {
+              setPendingAudioUrl(audioUrl);
+              setShowTapToPlay(true);
+              return;
             }
+
+            // Set source and try to play
+            audioRef.current.src = audioUrl;
+            audioRef.current.load();
+            await playCurrentAudio();
           }
         } else {
           // JSON response (no audio needed)
@@ -262,7 +291,7 @@ export default function Work() {
     } finally {
       setIsProcessingAnalysis(false);
     }
-  }, [sessionId]);
+  }, [sessionId, audioUnlocked]);
 
   // Function to capture PDF page with drawings and send to backend
   const captureAndUploadScreenshot = useCallback(async () => {
@@ -493,6 +522,9 @@ export default function Work() {
 
   return (
     <div {...getRootProps()} className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Hidden, DOM-attached audio element for mobile/iOS */}
+      <audio ref={audioRef} preload="auto" playsInline style={{ display: 'none' }} />
+
       {/* Top Navigation Bar - Made Sticky */}
       <div className="sticky top-16 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm z-40">
         <div className="flex items-center space-x-4">
@@ -514,6 +546,11 @@ export default function Work() {
               </div>
               <span>Playing feedback...</span>
             </div>
+          )}
+          {!audioUnlocked && (
+            <button onClick={enableAudio} className="bg-indigo-500 hover:bg-indigo-600 text-white px-2 py-1 rounded text-xs">
+              Enable audio
+            </button>
           )}
           
           {/* DEBUG: Test button - remove this later */}
@@ -837,57 +874,28 @@ export default function Work() {
         </div>
       )}
 
-      {/* OCR Result Panel */}
-      {ocrResult && (
-        <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl border-2 border-indigo-200 p-4 max-w-md z-50">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-lg font-bold text-gray-900 flex items-center space-x-2">
-              <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <span>OCR Result</span>
-            </h3>
-            <button
-              onClick={() => setOcrResult(null)}
-              className="p-1 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-600"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            {ocrResult.error && (
-              <div className="bg-red-50 rounded p-3">
-                <p className="text-xs font-semibold text-red-600 mb-1">Error:</p>
-                <p className="text-sm text-red-900">{ocrResult.error}</p>
-              </div>
-            )}
-            {ocrResult.text && (
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs font-semibold text-gray-600 mb-1">Text:</p>
-                <p className="text-sm text-gray-900">{ocrResult.text}</p>
-              </div>
-            )}
-            {ocrResult.latex && (
-              <div className="bg-indigo-50 rounded p-3">
-                <p className="text-xs font-semibold text-indigo-600 mb-1">LaTeX:</p>
-                <code className="text-xs text-gray-900 break-all">{ocrResult.latex}</code>
-              </div>
-            )}
-            {!ocrResult.text && !ocrResult.latex && !ocrResult.error && (
-              <div className="bg-yellow-50 rounded p-3">
-                <p className="text-xs font-semibold text-yellow-600 mb-1">No content detected</p>
-                <p className="text-sm text-yellow-900">Mathpix couldn&apos;t detect any text or math in the image. Try drawing more clearly or with darker colors.</p>
-              </div>
-            )}
-            {ocrResult.confidence !== undefined && ocrResult.confidence > 0 && (
-              <div className="text-xs text-gray-500">
-                Confidence: {(ocrResult.confidence * 100).toFixed(1)}%
-              </div>
-            )}
-          </div>
+      {/* Tap-to-play fallback when autoplay is blocked */}
+      {showTapToPlay && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+          <button
+            onClick={async () => {
+              if (!pendingAudioUrl || !audioRef.current) return;
+              setAudioUnlocked(true);
+              audioRef.current.src = pendingAudioUrl;
+              audioRef.current.load();
+              await playCurrentAudio();
+            }}
+            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg"
+          >
+            Tap to play feedback
+          </button>
         </div>
+      )}
+
+      {/* OCR Result Panel */}
+      {false && ocrResult && (
+        // Removed: OCR Result Panel no longer needed for testing
+        <></>
       )}
 
       {/* Analysis Result Panel */}
