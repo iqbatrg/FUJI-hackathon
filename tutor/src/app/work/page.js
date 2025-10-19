@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import DrawingCanvas from '@/components/DrawingCanvas';
 
 // Dynamically import PDF components to avoid SSR issues
 const Document = dynamic(
@@ -28,8 +29,14 @@ export default function Work() {
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageWidth, setPageWidth] = useState(800);
+  const [pageHeight, setPageHeight] = useState(1132);
   const [showFileDrawer, setShowFileDrawer] = useState(false);
+  const [isDrawingMode, setIsDrawingMode] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [pageDrawings, setPageDrawings] = useState({}); // Store drawings per page
   const fileInputRef = useRef(null);
+  const pdfPageRef = useRef(null);
+  const drawingCanvasRef = useRef(null);
 
   // Set page width on client side
   useEffect(() => {
@@ -82,6 +89,12 @@ export default function Work() {
     setPageNumber(1);
   };
 
+  const onPageLoadSuccess = (page) => {
+    const viewport = page.getViewport({ scale: 1 });
+    const scale = pageWidth / viewport.width;
+    setPageHeight(viewport.height * scale);
+  };
+
   const removeFile = (fileId) => {
     setUploadedFiles(prev => prev.filter(f => f.id !== fileId));
     if (selectedFile && selectedFile.id === fileId) {
@@ -93,6 +106,8 @@ export default function Work() {
   const viewFile = (file) => {
     setSelectedFile(file);
     setShowFileDrawer(false);
+    setPageNumber(1);
+    setPageDrawings({}); // Clear drawings when switching files
   };
 
   const handleAddFiles = () => {
@@ -104,10 +119,105 @@ export default function Work() {
     onDrop(files);
   };
 
+  const handleExportPDF = async () => {
+    setShowExportModal(true);
+  };
+
+  const exportCurrentPage = async () => {
+    if (!selectedFile || !pdfPageRef.current) return;
+
+    try {
+      const jsPDF = (await import('jspdf')).default;
+      
+      const pdf = new jsPDF({
+        orientation: pageWidth > pageHeight ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [pageWidth, pageHeight]
+      });
+
+      // Get the PDF page as canvas
+      const pdfCanvas = pdfPageRef.current.querySelector('canvas');
+      if (pdfCanvas) {
+        const pdfImageData = pdfCanvas.toDataURL('image/png');
+        pdf.addImage(pdfImageData, 'PNG', 0, 0, pageWidth, pageHeight);
+      }
+
+      // Get the drawing for current page
+      if (pageDrawings[pageNumber]) {
+        pdf.addImage(pageDrawings[pageNumber], 'PNG', 0, 0, pageWidth, pageHeight);
+      }
+
+      // Save the PDF
+      const fileName = selectedFile.name.replace('.pdf', `_page${pageNumber}_annotated.pdf`);
+      pdf.save(fileName);
+      setShowExportModal(false);
+    } catch (error) {
+      console.error('Error exporting PDF:', error);
+      alert('Failed to export PDF. Please try again.');
+    }
+  };
+
+  const exportAllPages = async () => {
+    if (!selectedFile) return;
+
+    try {
+      const jsPDF = (await import('jspdf')).default;
+      const pdfjsLib = await import('pdfjs-dist');
+      
+      // Load the PDF document
+      const loadingTask = pdfjsLib.getDocument(selectedFile.url);
+      const pdfDoc = await loadingTask.promise;
+      
+      const pdf = new jsPDF({
+        orientation: pageWidth > pageHeight ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [pageWidth, pageHeight]
+      });
+
+      // Render each page
+      for (let i = 1; i <= numPages; i++) {
+        const page = await pdfDoc.getPage(i);
+        const viewport = page.getViewport({ scale: pageWidth / page.getViewport({ scale: 1 }).width });
+        
+        // Create a canvas for this page
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+
+        const pageImageData = canvas.toDataURL('image/png');
+        
+        if (i > 1) {
+          pdf.addPage();
+        }
+        
+        pdf.addImage(pageImageData, 'PNG', 0, 0, viewport.width, viewport.height);
+        
+        // Add drawing for this page if it exists
+        if (pageDrawings[i]) {
+          pdf.addImage(pageDrawings[i], 'PNG', 0, 0, viewport.width, viewport.height);
+        }
+      }
+
+      // Save the PDF
+      const fileName = selectedFile.name.replace('.pdf', '_all_pages_annotated.pdf');
+      pdf.save(fileName);
+      setShowExportModal(false);
+    } catch (error) {
+      console.error('Error exporting all pages:', error);
+      alert('Failed to export all pages. Please try again.');
+    }
+  };
+
   return (
     <div {...getRootProps()} className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Top Navigation Bar */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm z-10">
+      {/* Top Navigation Bar - Made Sticky */}
+      <div className="sticky top-16 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm z-40">
         <div className="flex items-center space-x-4">
           <h1 className="text-lg font-semibold text-gray-800">
             {selectedFile ? selectedFile.name : 'PDF Workspace'}
@@ -115,27 +225,57 @@ export default function Work() {
         </div>
 
         <div className="flex items-center space-x-3">
+          {/* Drawing Mode Toggle */}
+          {selectedFile && (
+            <button
+              onClick={() => setIsDrawingMode(!isDrawingMode)}
+              className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors ${
+                isDrawingMode 
+                  ? 'bg-indigo-600 text-white' 
+                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+              }`}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              <span className="text-sm font-medium">{isDrawingMode ? 'Drawing' : 'Draw'}</span>
+            </button>
+          )}
+
+          {/* Export Button */}
+          {selectedFile && (
+            <button
+              onClick={handleExportPDF}
+              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span className="text-sm font-medium">Export</span>
+            </button>
+          )}
+
           {/* Page Navigation */}
           {numPages && (
             <div className="flex items-center space-x-2 bg-gray-100 rounded-lg px-3 py-1">
               <button
                 onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}
                 disabled={pageNumber <= 1}
-                className="p-1 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-gray-700"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
               
-              <span className="text-sm font-medium text-gray-700 min-w-[60px] text-center">
+              <span className="text-sm font-medium text-gray-900 min-w-[60px] text-center">
                 {pageNumber} / {numPages}
               </span>
               
               <button
                 onClick={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
                 disabled={pageNumber >= numPages}
-                className="p-1 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-gray-700"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -222,8 +362,8 @@ export default function Work() {
         <div className="flex items-start justify-center min-h-full px-4">
           {selectedFile ? (
             <div className="relative">
-              {/* PDF Canvas - ready for drawing overlay */}
-              <div className="relative bg-white shadow-2xl rounded-lg overflow-hidden">
+              {/* PDF Canvas with Drawing Overlay */}
+              <div ref={pdfPageRef} className="relative bg-white shadow-2xl rounded-lg overflow-hidden">
                 <Document
                   file={selectedFile.url}
                   onLoadSuccess={onDocumentLoadSuccess}
@@ -252,13 +392,30 @@ export default function Work() {
                     width={pageWidth}
                     renderTextLayer={false}
                     renderAnnotationLayer={false}
+                    onLoadSuccess={onPageLoadSuccess}
                   />
                 </Document>
                 
-                {/* Drawing Canvas Overlay (placeholder for future implementation) */}
-                <div className="absolute inset-0 pointer-events-none">
-                  {/* Drawing tools and canvas will go here */}
-                </div>
+                {/* Drawing Canvas Overlay */}
+                {isDrawingMode && (
+                  <div className="drawing-canvas absolute inset-0 pointer-events-auto">
+                    <DrawingCanvas 
+                      key={`page-${pageNumber}`}
+                      width={pageWidth} 
+                      height={pageHeight}
+                      ref={drawingCanvasRef}
+                      isVisible={isDrawingMode}
+                      pageNumber={pageNumber}
+                      initialDrawing={pageDrawings[pageNumber]}
+                      onDrawingChange={(drawingData) => {
+                        setPageDrawings(prev => ({
+                          ...prev,
+                          [pageNumber]: drawingData
+                        }));
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -286,6 +443,70 @@ export default function Work() {
           )}
         </div>
       </div>
+
+      {/* Export Modal */}
+      {showExportModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Export PDF</h2>
+            <p className="text-gray-600 mb-6">
+              Choose which pages you want to export with your annotations.
+            </p>
+
+            <div className="space-y-3">
+              {/* Export Current Page */}
+              <button
+                onClick={exportCurrentPage}
+                className="w-full flex items-center justify-between p-4 border-2 border-gray-300 rounded-lg hover:border-indigo-500 hover:bg-indigo-50 transition-all group"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="bg-indigo-100 group-hover:bg-indigo-200 rounded-lg p-2 transition-colors">
+                    <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div className="text-left">
+                    <div className="font-semibold text-gray-900">Current Page Only</div>
+                    <div className="text-sm text-gray-500">Export page {pageNumber} of {numPages}</div>
+                  </div>
+                </div>
+                <svg className="w-5 h-5 text-gray-400 group-hover:text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+
+              {/* Export All Pages */}
+              <button
+                onClick={exportAllPages}
+                className="w-full flex items-center justify-between p-4 border-2 border-gray-300 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all group"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="bg-green-100 group-hover:bg-green-200 rounded-lg p-2 transition-colors">
+                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                  </div>
+                  <div className="text-left">
+                    <div className="font-semibold text-gray-900">All Pages</div>
+                    <div className="text-sm text-gray-500">Export all {numPages} pages</div>
+                  </div>
+                </div>
+                <svg className="w-5 h-5 text-gray-400 group-hover:text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Cancel Button */}
+            <button
+              onClick={() => setShowExportModal(false)}
+              className="w-full mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Hidden file input */}
       <input
