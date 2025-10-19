@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 export default function Home() {
@@ -44,15 +43,17 @@ export default function Home() {
 
         {/* Call to Action */}
         <div className="space-y-4 sm:space-y-0 sm:space-x-4 sm:flex sm:justify-center">
-          <Link href="/work">
-            <button className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg">
-              Start Working
-            </button>
+          <Link
+            href="/work"
+            className="w-full sm:w-auto inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-lg"
+          >
+            Start Working
           </Link>
-          <Link href="/about">
-            <button className="w-full sm:w-auto bg-white hover:bg-gray-50 text-indigo-600 font-semibold py-3 px-8 rounded-lg border-2 border-indigo-600 transition-colors">
-              Learn More
-            </button>
+          <Link
+            href="/about"
+            className="w-full sm:w-auto inline-flex items-center justify-center bg-white hover:bg-gray-50 text-indigo-600 font-semibold py-3 px-8 rounded-lg border-2 border-indigo-600 transition-colors"
+          >
+            Learn More
           </Link>
         </div>
       </div>
