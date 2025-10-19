@@ -177,16 +177,18 @@ export default function Work() {
       console.log('✅ Blob created, size:', blob.size, 'bytes');
       
       // Debug: Show the combined image
-      const debugUrl = URL.createObjectURL(blob);
-      console.log('🔍 Debug image URL:', debugUrl);
-      window.open(debugUrl); // Opens to show what's being sent
+      // const debugUrl = URL.createObjectURL(blob);
+      // console.log('🔍 Debug image URL:', debugUrl);
+      // window.open(debugUrl); // Opens to show what's being sent
       
       // Create FormData and send to backend
       const formData = new FormData();
       formData.append('image', blob, 'screenshot.png');
 
-      console.log('📤 Sending to backend at http://localhost:8000/api/ocr ...');
-      const response = await fetch('http://localhost:8000/api/ocr', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      console.log(`📤 Sending to backend at ${apiUrl}/api/ocr ...`);
+      
+      const response = await fetch(`${apiUrl}/api/ocr`, {
         method: 'POST',
         body: formData,
       });
