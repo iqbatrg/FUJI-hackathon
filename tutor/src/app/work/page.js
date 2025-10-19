@@ -686,7 +686,13 @@ export default function Work() {
   };
 
   return (
-    <div {...getRootProps()} className="min-h-screen bg-gray-50 flex flex-col">
+    <div {...getRootProps()} className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 flex flex-col relative overflow-hidden">
+      {/* Animated background blobs */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 right-20 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-10 animate-blob"></div>
+        <div className="absolute bottom-20 left-20 w-96 h-96 bg-indigo-300 rounded-full mix-blend-multiply filter blur-xl opacity-10 animate-blob animation-delay-2000"></div>
+      </div>
+
       {/* Hidden, DOM-attached audio element for mobile/iOS (not display:none) */}
       <audio
         ref={audioRef}
@@ -695,204 +701,229 @@ export default function Work() {
         style={{ position: 'fixed', left: '-9999px', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
       />
 
-      {/* Top Navigation Bar - Made Sticky */}
-      <div className="sticky top-16 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm z-40">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-lg font-semibold text-gray-800">
-            {selectedFile ? selectedFile.name : 'PDF Workspace'}
-          </h1>
-          {(isProcessingOCR || isProcessingAnalysis) && (
-            <div className="flex items-center space-x-2 text-sm text-indigo-600">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"></div>
-              <span>
-                {isProcessingOCR ? 'Processing OCR...' : 'Analyzing work...'}
-              </span>
+      {/* Top Navigation Bar - Enhanced - Pill-shaped and centered */}
+      <div className="sticky top-[64px] z-40 px-4 py-3">
+        <div className="max-w-fit mx-auto bg-white/90 backdrop-blur-lg border border-gray-200/50 rounded-full px-6 py-2.5 shadow-lg">
+          <div className="flex items-center justify-between gap-3">
+            {/* Left side - File info and status */}
+            <div className="flex items-center space-x-3">
+              {selectedFile && (
+                <div className="flex items-center space-x-2">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shadow-md">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-900 max-w-[150px] truncate">
+                      {selectedFile.name}
+                    </p>
+                  </div>
+                </div>
+              )}
+              
+              {/* Status Indicators */}
+              {(isProcessingOCR || isProcessingAnalysis) && (
+                <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-indigo-50 rounded-full border border-indigo-200">
+                  <div className="animate-spin rounded-full h-3 w-3 border-2 border-indigo-600 border-t-transparent"></div>
+                  <span className="text-xs font-medium text-indigo-700">
+                    {isProcessingOCR ? 'Reading' : 'Analyzing'}
+                  </span>
+                </div>
+              )}
+              {isPlayingAudio && (
+                <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-green-50 rounded-full border border-green-200">
+                  <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></div>
+                  <span className="text-xs font-medium text-green-700">Playing</span>
+                </div>
+              )}
+              {!audioUnlocked && (
+                <button onClick={enableAudio} className="px-2.5 py-1 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white text-xs font-medium rounded-full shadow-sm transition-all">
+                  🔊
+                </button>
+              )}
             </div>
-          )}
-          {isPlayingAudio && (
-            <div className="flex items-center space-x-2 text-sm text-green-600">
-              <div className="w-4 h-4 flex items-center justify-center">
-                <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></div>
+
+            {/* Right side - Controls */}
+            <div className="flex items-center space-x-2">
+              {/* Drawing Mode Toggle */}
+              {selectedFile && (
+                <button
+                  onClick={() => setIsDrawingMode(!isDrawingMode)}
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full font-medium text-xs transition-all duration-200 ${
+                    isDrawingMode 
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' 
+                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  }`}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                  <span>{isDrawingMode ? 'Drawing' : 'Draw'}</span>
+                </button>
+              )}
+
+              {/* Export Button */}
+              {selectedFile && (
+                <button
+                  onClick={handleExportPDF}
+                  className="flex items-center space-x-1.5 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white px-3 py-1.5 rounded-full transition-all duration-200 shadow-md font-medium text-xs"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>Export</span>
+                </button>
+              )}
+
+              {/* Page Navigation */}
+              {numPages && (
+                <div className="flex items-center space-x-1.5 bg-gray-100 rounded-full px-2.5 py-1.5">
+                  <button
+                    onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}
+                    disabled={pageNumber <= 1}
+                    className="p-0.5 rounded-full hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed text-gray-700 transition-colors"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  
+                  <span className="text-xs font-semibold text-gray-900 min-w-[45px] text-center">
+                    {pageNumber}/{numPages}
+                  </span>
+                  
+                  <button
+                    onClick={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
+                    disabled={pageNumber >= numPages}
+                    className="p-0.5 rounded-full hover:bg-gray-200 disabled:opacity-30 disabled:cursor-not-allowed text-gray-700 transition-colors"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              )}
+
+              {/* Zoom Controls */}
+              <div className="flex items-center bg-gray-100 rounded-full px-2 py-1 space-x-0.5">
+                <button
+                  onClick={zoomOut}
+                  className="px-1.5 py-0.5 rounded-full hover:bg-gray-200 transition-colors text-gray-800 font-bold text-sm"
+                  title="Zoom out"
+                >
+                  −
+                </button>
+                <span className="text-xs font-semibold text-gray-900 w-12 text-center">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  onClick={zoomIn}
+                  className="px-1.5 py-0.5 rounded-full hover:bg-gray-200 transition-colors text-gray-800 font-bold text-sm"
+                  title="Zoom in"
+                >
+                  +
+                </button>
               </div>
-              <span>Playing feedback...</span>
-            </div>
-          )}
-          {!audioUnlocked && (
-            <button onClick={enableAudio} className="bg-indigo-500 hover:bg-indigo-600 text-white px-2 py-1 rounded text-xs">
-              Enable audio
-            </button>
-          )}
-          
-          {/* DEBUG: Test button - remove this later */}
-          <button
-            onClick={testStatusIndicators}
-            className="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-xs"
-          >
-            Test Status
-          </button>
-        </div>
 
-        <div className="flex items-center space-x-3">
-          {/* Drawing Mode Toggle */}
-          {selectedFile && (
-            <button
-              onClick={() => setIsDrawingMode(!isDrawingMode)}
-              className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors ${
-                isDrawingMode 
-                  ? 'bg-indigo-600 text-white' 
-                  : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
-              <span className="text-sm font-medium">{isDrawingMode ? 'Drawing' : 'Draw'}</span>
-            </button>
-          )}
-
-          {/* Export Button */}
-          {selectedFile && (
-            <button
-              onClick={handleExportPDF}
-              className="flex items-center space-x-2 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg transition-colors"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span className="text-sm font-medium">Export</span>
-            </button>
-          )}
-
-          {/* Page Navigation */}
-          {numPages && (
-            <div className="flex items-center space-x-2 bg-gray-100 rounded-lg px-3 py-1">
+              {/* Voice Control */}
               <button
-                onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}
-                disabled={pageNumber <= 1}
-                className="p-1 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-gray-700"
+                onClick={isListening ? stopListening : startListening}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full font-medium text-xs transition-all duration-200 ${
+                  isListening 
+                    ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white shadow-md animate-pulse' 
+                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                }`}
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
                 </svg>
+                <span>{isListening ? 'Stop' : 'Talk'}</span>
               </button>
-              
-              <span className="text-sm font-medium text-gray-900 min-w-[60px] text-center">
-                {pageNumber} / {numPages}
-              </span>
-              
+
+              {/* Files Button */}
               <button
-                onClick={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
-                disabled={pageNumber >= numPages}
-                className="p-1 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-gray-700"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowFileDrawer(!showFileDrawer);
+                }}
+                className="flex items-center space-x-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-3 py-1.5 rounded-full transition-all duration-200 shadow-md font-medium text-xs"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
+                <span>Files ({uploadedFiles.length})</span>
+              </button>
+
+              {/* Add PDF Button */}
+              <button
+                onClick={handleAddFiles}
+                className="flex items-center space-x-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-full transition-all duration-200 font-medium text-xs shadow-sm"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Add PDF</span>
               </button>
             </div>
-          )}
-
-          {/* Zoom Controls */}
-          <div className="flex items-center bg-white border border-gray-300 rounded-lg px-2 py-1 space-x-1 text-gray-800 shadow-sm">
-            <button
-              onClick={zoomOut}
-              className="px-2 py-1 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800 font-semibold"
-              title="Zoom out"
-              aria-label="Zoom out"
-            >
-              −
-            </button>
-            <span className="text-sm font-semibold text-gray-900 w-16 text-center">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              onClick={zoomIn}
-              className="px-2 py-1 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800 font-semibold"
-              title="Zoom in"
-              aria-label="Zoom in"
-            >
-              +
-            </button>
-            <button
-              onClick={resetZoom}
-              className="ml-1 px-2 py-1 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-xs text-gray-800 font-medium"
-              title="Reset zoom"
-              aria-label="Reset zoom"
-            >
-              Reset
-            </button>
           </div>
-
-          {/* Press-to-talk control */}
-          <div className="flex items-center bg-white border border-gray-300 rounded-lg px-2 py-1 space-x-2 shadow-sm">
-            <button
-              onClick={isListening ? stopListening : startListening}
-              className={`px-2 py-1 rounded focus:outline-none focus:ring-2 focus:ring-indigo-400 ${isListening ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
-              title={isListening ? 'Stop listening' : 'Press to talk'}
-              aria-label={isListening ? 'Stop listening' : 'Press to talk'}
-            >
-              {isListening ? 'Stop' : 'Talk'}
-            </button>
-            {isListening ? (
-              <span className="text-xs text-red-600">Listening...</span>
-            ) : (
-              speechTranscript ? <span className="text-xs text-gray-600 max-w-[160px] truncate" title={speechTranscript}>{speechTranscript}</span> : null
-            )}
-          </div>
-
-          {/* Files Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowFileDrawer(!showFileDrawer);
-            }}
-            className="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span className="text-sm font-medium">Files ({uploadedFiles.length})</span>
-          </button>
-
-          {/* Add PDF Button */}
-          <button
-            onClick={handleAddFiles}
-            className="flex items-center space-x-2 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            <span className="text-sm font-medium">Add PDF</span>
-          </button>
         </div>
+        
+        {/* Transcript Display - Also pill-shaped */}
+        {speechTranscript && !isListening && (
+          <div className="max-w-2xl mx-auto mt-2 px-4 py-2 bg-indigo-50/90 backdrop-blur-sm border border-indigo-200 rounded-full">
+            <p className="text-xs text-indigo-600 font-medium">
+              <span className="font-semibold">You asked:</span> {speechTranscript}
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* File Drawer */}
+      {/* File Drawer - Enhanced */}
       {showFileDrawer && (
-        <div className="bg-white border-b border-gray-200 px-4 py-3 shadow-sm">
-          <div className="max-w-4xl mx-auto">
-            <h3 className="text-sm font-medium text-gray-700 mb-3">Recent Files</h3>
+        <div className="bg-white/90 backdrop-blur-lg border-b border-gray-200/50 px-4 py-4 shadow-lg">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-gray-900">Your Files</h3>
+              <button
+                onClick={() => setShowFileDrawer(false)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
             {uploadedFiles.length === 0 ? (
-              <p className="text-sm text-gray-500">No files uploaded yet</p>
+              <div className="text-center py-8">
+                <svg className="w-16 h-16 text-gray-300 mx-auto mb-3" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+                </svg>
+                <p className="text-sm text-gray-500">No files uploaded yet</p>
+              </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {uploadedFiles.map((file) => (
                   <div 
                     key={file.id}
                     onClick={() => viewFile(file)}
-                    className={`flex items-center space-x-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                    className={`group flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
                       selectedFile?.id === file.id 
-                        ? 'border-indigo-200 bg-indigo-50' 
-                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                        ? 'border-indigo-500 bg-gradient-to-br from-indigo-50 to-purple-50 shadow-md' 
+                        : 'border-gray-200 bg-white hover:border-indigo-300 hover:shadow-lg'
                     }`}
                   >
-                    <div className="flex-shrink-0">
-                      <svg className="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                    <div className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${
+                      selectedFile?.id === file.id 
+                        ? 'bg-gradient-to-br from-indigo-500 to-purple-500' 
+                        : 'bg-gradient-to-br from-red-400 to-pink-400'
+                    } shadow-lg`}>
+                      <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
                       </svg>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{file.name}</p>
+                      <p className="text-sm font-semibold text-gray-900 truncate">{file.name}</p>
                       <p className="text-xs text-gray-500">
                         {(file.size / (1024 * 1024)).toFixed(1)} MB • {file.uploadDate}
                       </p>
@@ -902,7 +933,7 @@ export default function Work() {
                         e.stopPropagation();
                         removeFile(file.id);
                       }}
-                      className="flex-shrink-0 p-1 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-600"
+                      className="flex-shrink-0 p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -916,15 +947,15 @@ export default function Work() {
         </div>
       )}
 
-      {/* Main PDF Viewer Area */}
-      <div className="flex-1 overflow-auto py-6">
+      {/* Main PDF Viewer Area - Enhanced */}
+      <div className="flex-1 overflow-auto py-8">
         <div className="flex items-start justify-center min-h-full px-4">
           {selectedFile ? (
             <div className="relative">
               {/* PDF Canvas with Drawing Overlay */}
               <div
                 ref={pdfPageRef}
-                className="relative bg-white shadow-2xl rounded-lg overflow-hidden"
+                className="relative bg-white shadow-2xl rounded-2xl overflow-hidden border-4 border-white"
                 style={{ touchAction: 'none' }}
                 onTouchStart={handleContainerTouchStart}
                 onTouchMove={handleContainerTouchMove}
@@ -937,19 +968,21 @@ export default function Work() {
                   loading={
                     <div className="flex items-center justify-center p-16">
                       <div className="text-center">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-3"></div>
-                        <div className="text-gray-500">Loading PDF...</div>
+                        <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
+                        <div className="text-gray-600 font-medium">Loading PDF...</div>
                       </div>
                     </div>
                   }
                   error={
                     <div className="flex items-center justify-center p-16">
                       <div className="text-center">
-                        <svg className="w-12 h-12 text-red-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                        </svg>
-                        <div className="text-red-500 font-medium">Error loading PDF</div>
-                        <div className="text-gray-500 text-sm mt-1">Please try uploading again</div>
+                        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                          <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                          </svg>
+                        </div>
+                        <div className="text-red-600 font-semibold mb-1">Error loading PDF</div>
+                        <div className="text-gray-500 text-sm">Please try uploading again</div>
                       </div>
                     </div>
                   }
@@ -982,33 +1015,40 @@ export default function Work() {
                           [pageNumber]: drawingData
                         }
                       }));
-                      handleDrawingChange(); // Trigger screenshot timer
+                      handleDrawingChange();
                     }}
                   />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="text-center max-w-md mx-auto my-auto">
-              <div className="mb-8">
-                <svg className="w-20 h-20 text-gray-300 mx-auto mb-4" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
-                </svg>
-                <h3 className="text-xl font-medium text-gray-700 mb-2">No PDF Selected</h3>
-                <p className="text-gray-500 mb-6">
-                  Upload a PDF to start taking notes and annotations
+            <div className="text-center max-w-lg mx-auto my-auto">
+              <div className="mb-8 bg-white/80 backdrop-blur-sm rounded-3xl p-12 shadow-xl border border-gray-200">
+                <div className="w-24 h-24 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                  <svg className="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+                  </svg>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">No PDF Selected</h3>
+                <p className="text-gray-600 mb-8 leading-relaxed">
+                  Upload a PDF to start annotating and get AI-powered feedback on your work
                 </p>
+                
+                <button
+                  onClick={handleAddFiles}
+                  className="group inline-flex items-center space-x-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-8 py-4 rounded-xl transition-all duration-200 shadow-lg shadow-indigo-200 font-semibold transform hover:-translate-y-0.5"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Upload Your First PDF</span>
+                  <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </button>
+                
+                <p className="mt-6 text-sm text-gray-500">or drag and drop a file anywhere</p>
               </div>
-              
-              <button
-                onClick={handleAddFiles}
-                className="inline-flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg transition-colors shadow-sm"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                <span className="font-medium">Upload Your First PDF</span>
-              </button>
             </div>
           )}
         </div>
