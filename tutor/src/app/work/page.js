@@ -44,11 +44,75 @@ export default function Work() {
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [showTapToPlay, setShowTapToPlay] = useState(false);
   const [pendingAudioUrl, setPendingAudioUrl] = useState(null);
+  // Zoom state
+  const [zoom, setZoom] = useState(1);
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 3;
+
+  // Refs for pinch-to-zoom
+  const pinchStartDistanceRef = useRef(null);
+  const pinchStartZoomRef = useRef(1);
+  const isPinchingRef = useRef(false);
+
   const fileInputRef = useRef(null);
   const pdfPageRef = useRef(null);
   const drawingCanvasRef = useRef(null);
   const screenshotTimerRef = useRef(null);
   const audioRef = useRef(null);
+
+  // Derived effective size with zoom
+  const effectiveWidth = Math.round(pageWidth * zoom);
+  const effectiveHeight = Math.round(pageHeight * zoom);
+
+  const zoomIn = () => setZoom(z => Math.min(MAX_ZOOM, +(z + 0.1).toFixed(2)));
+  const zoomOut = () => setZoom(z => Math.max(MIN_ZOOM, +(z - 0.1).toFixed(2)));
+  const resetZoom = () => setZoom(1);
+
+  // Pinch helpers
+  const getTouchDistance = (touches) => {
+    const [a, b] = [touches[0], touches[1]];
+    const dx = a.clientX - b.clientX;
+    const dy = a.clientY - b.clientY;
+    return Math.hypot(dx, dy);
+  };
+
+  const handleContainerTouchStart = (e) => {
+    if (e.touches && e.touches.length === 2) {
+      e.preventDefault();
+      isPinchingRef.current = true;
+      pinchStartDistanceRef.current = getTouchDistance(e.touches);
+      pinchStartZoomRef.current = zoom;
+    }
+  };
+
+  const handleContainerTouchMove = (e) => {
+    if (isPinchingRef.current && e.touches && e.touches.length === 2) {
+      e.preventDefault();
+      const currentDist = getTouchDistance(e.touches);
+      const startDist = pinchStartDistanceRef.current || currentDist;
+      if (startDist > 0) {
+        const scaleFactor = currentDist / startDist;
+        const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +(pinchStartZoomRef.current * scaleFactor).toFixed(3)));
+        setZoom(nextZoom);
+      }
+    }
+  };
+
+  const handleContainerTouchEnd = () => {
+    if (isPinchingRef.current) {
+      isPinchingRef.current = false;
+      pinchStartDistanceRef.current = null;
+    }
+  };
+
+  const handleWheelZoom = (e) => {
+    // Allow ctrl/cmd + wheel (trackpad pinch) to zoom
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const delta = e.deltaY;
+      if (delta > 0) zoomOut(); else zoomIn();
+    }
+  };
 
   // Debug: Add a test button to manually trigger the process
   const testStatusIndicators = () => {
@@ -319,19 +383,19 @@ export default function Work() {
       // Wait a bit to ensure all drawings are fully rendered
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // Create a temporary canvas to combine PDF and drawings
+      // Create a temporary canvas to combine PDF and drawings (use effective size)
       const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = pageWidth;
-      tempCanvas.height = pageHeight;
+      tempCanvas.width = effectiveWidth;
+      tempCanvas.height = effectiveHeight;
       const tempCtx = tempCanvas.getContext('2d');
 
-      console.log('Canvas size:', pageWidth, 'x', pageHeight);
+      console.log('Canvas size:', effectiveWidth, 'x', effectiveHeight);
 
       // Step 1: Draw the PDF page
       const pdfCanvas = pdfPageRef.current.querySelector('canvas');
       if (pdfCanvas) {
         console.log('✅ PDF canvas found, size:', pdfCanvas.width, 'x', pdfCanvas.height);
-        tempCtx.drawImage(pdfCanvas, 0, 0, pageWidth, pageHeight);
+        tempCtx.drawImage(pdfCanvas, 0, 0, effectiveWidth, effectiveHeight);
       } else {
         console.warn('⚠️ No PDF canvas found');
       }
@@ -342,7 +406,7 @@ export default function Work() {
         if (drawingCanvas) {
           console.log('✅ Drawing canvas found, size:', drawingCanvas.width, 'x', drawingCanvas.height);
           console.log('Drawing canvas has content:', drawingCanvas.toDataURL().length > 1000);
-          tempCtx.drawImage(drawingCanvas, 0, 0, pageWidth, pageHeight);
+          tempCtx.drawImage(drawingCanvas, 0, 0, effectiveWidth, effectiveHeight);
         } else {
           console.warn('⚠️ No drawing canvas found via ref');
         }
@@ -405,7 +469,7 @@ export default function Work() {
       setIsProcessingOCR(false);
       console.log('✅ Processing complete');
     }
-  }, [selectedFile, pdfPageRef, pageWidth, pageHeight, isDrawingMode, drawingCanvasRef, analyzeOCRResult]);
+  }, [selectedFile, pdfPageRef, effectiveWidth, effectiveHeight, isDrawingMode, drawingCanvasRef, analyzeOCRResult]);
 
   // Debounce function to trigger screenshot 5 seconds after drawing stops
   const handleDrawingChange = useCallback(() => {
@@ -635,6 +699,37 @@ export default function Work() {
             </div>
           )}
 
+          {/* Zoom Controls */}
+          <div className="flex items-center bg-white border border-gray-300 rounded-lg px-2 py-1 space-x-1 text-gray-800 shadow-sm">
+            <button
+              onClick={zoomOut}
+              className="px-2 py-1 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800 font-semibold"
+              title="Zoom out"
+              aria-label="Zoom out"
+            >
+              −
+            </button>
+            <span className="text-sm font-semibold text-gray-900 w-16 text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              onClick={zoomIn}
+              className="px-2 py-1 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800 font-semibold"
+              title="Zoom in"
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            <button
+              onClick={resetZoom}
+              className="ml-1 px-2 py-1 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-xs text-gray-800 font-medium"
+              title="Reset zoom"
+              aria-label="Reset zoom"
+            >
+              Reset
+            </button>
+          </div>
+
           {/* Files Button */}
           <button
             onClick={(e) => {
@@ -717,7 +812,15 @@ export default function Work() {
           {selectedFile ? (
             <div className="relative">
               {/* PDF Canvas with Drawing Overlay */}
-              <div ref={pdfPageRef} className="relative bg-white shadow-2xl rounded-lg overflow-hidden">
+              <div
+                ref={pdfPageRef}
+                className="relative bg-white shadow-2xl rounded-lg overflow-hidden"
+                style={{ touchAction: 'none' }}
+                onTouchStart={handleContainerTouchStart}
+                onTouchMove={handleContainerTouchMove}
+                onTouchEnd={handleContainerTouchEnd}
+                onWheel={handleWheelZoom}
+              >
                 <Document
                   file={selectedFile.url}
                   onLoadSuccess={onDocumentLoadSuccess}
@@ -743,7 +846,7 @@ export default function Work() {
                 >
                   <Page 
                     pageNumber={pageNumber}
-                    width={pageWidth}
+                    width={effectiveWidth}
                     renderTextLayer={false}
                     renderAnnotationLayer={false}
                     onLoadSuccess={onPageLoadSuccess}
@@ -754,8 +857,8 @@ export default function Work() {
                 <div className="drawing-canvas absolute inset-0 pointer-events-auto">
                   <DrawingCanvas 
                     key={`page-${pageNumber}`}
-                    width={pageWidth} 
-                    height={pageHeight}
+                    width={effectiveWidth} 
+                    height={effectiveHeight}
                     ref={drawingCanvasRef}
                     isVisible={true}
                     drawingEnabled={isDrawingMode}
