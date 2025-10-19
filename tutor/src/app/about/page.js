@@ -131,7 +131,7 @@ export default function About() {
         <div className="bg-white rounded-2xl shadow-xl p-12 mb-16">
           <div className="text-center mb-8">
             <div className="text-6xl mb-4">👥</div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Built for FUJI Hackathon</h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Built for CodeRed Hackathon</h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
               Created with passion by a dedicated team focused on making education more accessible and effective.
             </p>
