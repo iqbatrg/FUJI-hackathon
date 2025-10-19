@@ -50,12 +50,12 @@ export default function Navbar() {
 
           {/* Right side actions */}
           <div className="hidden md:flex items-center space-x-3">
-            <button className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
+            <Link href="/login" className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
               Sign In
-            </button>
-            <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
+            </Link>
+            <Link href="/login" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
               Get Started
-            </button>
+            </Link>
           </div>
 
           {/* Mobile menu button */}
@@ -95,12 +95,12 @@ export default function Navbar() {
               </Link>
             ))}
             <div className="pt-4 space-y-2 border-t border-gray-200">
-              <button className="w-full px-4 py-3 text-base font-medium text-gray-600 hover:text-gray-900 text-left rounded-lg hover:bg-gray-100 transition-colors">
+              <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} className="w-full block px-4 py-3 text-base font-medium text-gray-600 hover:text-gray-900 text-left rounded-lg hover:bg-gray-100 transition-colors">
                 Sign In
-              </button>
-              <button className="w-full px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-base font-medium rounded-lg transition-colors shadow-sm">
+              </Link>
+              <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} className="w-full block px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-base font-medium rounded-lg transition-colors shadow-sm text-center">
                 Get Started
-              </button>
+              </Link>
             </div>
           </div>
         </div>
