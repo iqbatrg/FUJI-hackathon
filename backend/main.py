@@ -40,6 +40,7 @@ ELEVEN_API_KEY = os.getenv("ELEVEN_API_KEY")
 genai.configure(api_key=GEMINI_API_KEY)
 eleven_client = ElevenLabs(api_key=ELEVEN_API_KEY)
 VOICE = "Rachel"
+VOICE_ID = os.getenv("ELEVEN_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")  # Default to Rachel's ID
 
 SESSION_MEMORY: Dict[str, List[str]] = {}
 
@@ -191,11 +192,11 @@ Respond ONLY in valid JSON:
                 "audio_file": "TEST_MODE_ENABLED",
             }
 
-        # Updated ElevenLabs API call with correct method signature
-        audio_response = eleven_client.generate(
+        # ElevenLabs SDK: use convert with voice_id/model_id/text
+        audio_response = eleven_client.text_to_speech.convert(
+            voice_id=VOICE_ID,
+            model_id="eleven_multilingual_v2",
             text=data["elevenlabs_script"],
-            voice=VOICE,
-            model="eleven_multilingual_v2"
         )
 
         # Stream audio back to frontend
