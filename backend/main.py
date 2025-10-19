@@ -197,15 +197,24 @@ Respond ONLY in valid JSON:
             voice_id=VOICE_ID,
             model_id="eleven_multilingual_v2",
             text=data["elevenlabs_script"],
+            output_format="mp3_44100_128",
         )
 
-        # Stream audio back to frontend
-        audio_stream = io.BytesIO(audio_response)
         headers = {
             "session-id": session_id,
             "analysis-json": json.dumps(data),
         }
-        return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)
+
+        # convert() may return a generator (stream) or bytes; support both
+        if isinstance(audio_response, (bytes, bytearray)):
+            audio_stream = io.BytesIO(audio_response)
+            return StreamingResponse(audio_stream, media_type="audio/mpeg", headers=headers)
+        else:
+            def chunk_gen():
+                for chunk in audio_response:
+                    if chunk:
+                        yield chunk
+            return StreamingResponse(chunk_gen(), media_type="audio/mpeg", headers=headers)
 
     except Exception as e:
         return {"error": str(e)}
