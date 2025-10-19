@@ -2,11 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 
 export default function Navbar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(null); // null = loading/unknown
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
   const navLinks = [
     { href: '/', label: 'Home' },
@@ -14,6 +17,65 @@ export default function Navbar() {
   ];
 
   const isActive = (path) => pathname === path;
+
+  // Load current voice state on mount
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch(`${apiUrl}/api/voice`, { method: 'GET' });
+        const data = await res.json();
+        if (!cancelled) setVoiceEnabled(!!data?.voice_enabled);
+      } catch (e) {
+        if (!cancelled) setVoiceEnabled(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [apiUrl]);
+
+  // Toggle handler
+  const setVoice = useCallback(async (enabled) => {
+    try {
+      setVoiceBusy(true);
+      setVoiceEnabled(enabled);
+      const res = await fetch(`${apiUrl}/api/voice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voice_enabled: enabled })
+      });
+      if (!res.ok) throw new Error('Failed to update voice state');
+      const data = await res.json();
+      setVoiceEnabled(!!data?.voice_enabled);
+    } catch (e) {
+      // revert on failure
+      setVoiceEnabled((prev) => !prev);
+      console.error('Voice toggle failed:', e);
+    } finally {
+      setVoiceBusy(false);
+    }
+  }, [apiUrl]);
+
+  const VoiceToggle = () => (
+    <div className="flex items-center space-x-2">
+      <span className="text-sm text-gray-600">Voice</span>
+      <button
+        onClick={() => voiceEnabled !== null && !voiceBusy && setVoice(!voiceEnabled)}
+        disabled={voiceEnabled === null || voiceBusy}
+        aria-pressed={!!voiceEnabled}
+        aria-label="Toggle voice assistant"
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+          voiceEnabled ? 'bg-green-500' : 'bg-gray-300'
+        } ${voiceBusy ? 'opacity-60 cursor-not-allowed' : 'hover:brightness-95'}`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+            voiceEnabled ? 'translate-x-5' : 'translate-x-1'
+          }`}
+        />
+      </button>
+    </div>
+  );
 
   return (
     <nav className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
@@ -49,7 +111,8 @@ export default function Navbar() {
           </div>
 
           {/* Right side actions */}
-          <div className="hidden md:flex items-center space-x-3">
+          <div className="hidden md:flex items-center space-x-4">
+            <VoiceToggle />
             <Link href="/login" className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
               Sign In
             </Link>
@@ -94,7 +157,26 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <div className="pt-4 space-y-2 border-t border-gray-200">
+            <div className="pt-4 space-y-3 border-t border-gray-200">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-sm text-gray-600">Voice</span>
+                {/* Mobile toggle */}
+                <button
+                  onClick={() => voiceEnabled !== null && !voiceBusy && setVoice(!voiceEnabled)}
+                  disabled={voiceEnabled === null || voiceBusy}
+                  aria-pressed={!!voiceEnabled}
+                  aria-label="Toggle voice assistant"
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+                    voiceEnabled ? 'bg-green-500' : 'bg-gray-300'
+                  } ${voiceBusy ? 'opacity-60 cursor-not-allowed' : 'hover:brightness-95'}`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                      voiceEnabled ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
               <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} className="w-full block px-4 py-3 text-base font-medium text-gray-600 hover:text-gray-900 text-left rounded-lg hover:bg-gray-100 transition-colors">
                 Sign In
               </Link>
