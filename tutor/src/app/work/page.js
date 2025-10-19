@@ -1125,12 +1125,6 @@ export default function Work() {
         </div>
       )}
 
-      {/* OCR Result Panel */}
-      {false && ocrResult && (
-        // Removed: OCR Result Panel no longer needed for testing
-        <></>
-      )}
-
       {/* Analysis Result Panel */}
       {analysisResult && (
         <div className="fixed bottom-4 left-4 bg-white rounded-lg shadow-2xl border-2 border-purple-200 p-4 max-w-md z-50">
@@ -1183,3 +1177,15 @@ export default function Work() {
             
             {analysisResult.ocr_error && analysisResult.ocr_error !== 'none' && (
               <div className="bg-yellow-50 rounded p-3">
+                <p className="text-xs font-semibold text-yellow-600 mb-1">OCR Note:</p>
+                <p className="text-sm text-yellow-900">
+                  {analysisResult.ocr_error === 'likely_error' ? 'There may be a reading error in the detected text' : 'The text detection is unclear'}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
