@@ -36,10 +36,36 @@ export default function Work() {
   const [fileDrawings, setFileDrawings] = useState({}); // Store drawings per file, then per page
   const [isProcessingOCR, setIsProcessingOCR] = useState(false);
   const [ocrResult, setOcrResult] = useState(null);
+  const [isProcessingAnalysis, setIsProcessingAnalysis] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState(null);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  // Mobile-safe audio unlock + fallback
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [showTapToPlay, setShowTapToPlay] = useState(false);
+  const [pendingAudioUrl, setPendingAudioUrl] = useState(null);
   const fileInputRef = useRef(null);
   const pdfPageRef = useRef(null);
   const drawingCanvasRef = useRef(null);
   const screenshotTimerRef = useRef(null);
+  const audioRef = useRef(null);
+
+  // Debug: Add a test button to manually trigger the process
+  const testStatusIndicators = () => {
+    console.log('🧪 Testing status indicators...');
+    setIsProcessingOCR(true);
+    setTimeout(() => {
+      setIsProcessingOCR(false);
+      setIsProcessingAnalysis(true);
+      setTimeout(() => {
+        setIsProcessingAnalysis(false);
+        setIsPlayingAudio(true);
+        setTimeout(() => {
+          setIsPlayingAudio(false);
+        }, 3000);
+      }, 2000);
+    }, 2000);
+  };
 
   // Set page width on client side
   useEffect(() => {
@@ -121,6 +147,151 @@ export default function Work() {
     const files = Array.from(event.target.files);
     onDrop(files);
   };
+
+  // Helper to attach handlers and play the current audioRef src
+  const playCurrentAudio = async () => {
+    if (!audioRef.current) return;
+    // Set handlers each time
+    audioRef.current.onended = () => {
+      setIsPlayingAudio(false);
+      if (audioRef.current?.src?.startsWith('blob:')) {
+        try { URL.revokeObjectURL(audioRef.current.src); } catch {}
+      }
+    };
+    audioRef.current.onerror = () => {
+      setIsPlayingAudio(false);
+      if (audioRef.current?.src?.startsWith('blob:')) {
+        try { URL.revokeObjectURL(audioRef.current.src); } catch {}
+      }
+      setShowTapToPlay(true);
+    };
+
+    try {
+      await audioRef.current.play();
+      setIsPlayingAudio(true);
+      setShowTapToPlay(false);
+      setPendingAudioUrl(null);
+    } catch (e) {
+      // Autoplay likely blocked
+      setShowTapToPlay(true);
+    }
+  };
+
+  // One-time user gesture to unlock audio playback on mobile/iOS
+  const enableAudio = async () => {
+    setAudioUnlocked(true);
+    if (pendingAudioUrl && audioRef.current) {
+      audioRef.current.src = pendingAudioUrl;
+      audioRef.current.load();
+      await playCurrentAudio();
+    }
+  };
+
+  // Function to analyze OCR result with Gemini and get audio feedback
+  const analyzeOCRResult = useCallback(async (ocrData) => {
+    if (!ocrData || (!ocrData.text && !ocrData.latex)) {
+      console.log('ℹ️ No OCR content to analyze');
+      return;
+    }
+
+    try {
+      setIsProcessingAnalysis(true);
+      console.log('🧠 Analyzing OCR result with Gemini...');
+
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const formData = new FormData();
+      
+      // Send the detected text/latex for analysis
+      const mathpixText = ocrData.latex || ocrData.text || '';
+      formData.append('mathpix_text', mathpixText);
+      formData.append('prev_context', ''); // You can add context if needed
+      
+      if (sessionId) {
+        formData.append('session_id', sessionId);
+      }
+
+      console.log(`📤 Sending to analysis endpoint: ${apiUrl}/api/analyze`);
+      
+      const response = await fetch(`${apiUrl}/api/analyze`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      console.log('📥 Analysis response status:', response.status);
+
+      if (response.ok) {
+        const contentType = response.headers.get('content-type');
+        
+        if (contentType && contentType.includes('audio')) {
+          // This is an audio stream response
+          console.log('🎵 Received audio stream response');
+          
+          // Get analysis data from headers
+          const sessionIdHeader = response.headers.get('session-id');
+          const analysisJsonHeader = response.headers.get('analysis-json');
+          
+          if (sessionIdHeader) {
+            setSessionId(sessionIdHeader);
+          }
+          
+          if (analysisJsonHeader) {
+            try {
+              const analysisData = JSON.parse(analysisJsonHeader);
+              setAnalysisResult(analysisData);
+              console.log('✅ Analysis data:', analysisData);
+            } catch (e) {
+              console.warn('⚠️ Could not parse analysis JSON from header');
+            }
+          }
+
+          // Handle audio blob
+          const audioBlob = await response.blob();
+          console.log('🎵 Audio blob size:', audioBlob.size, 'bytes');
+          
+          if (audioBlob.size > 0) {
+            const audioUrl = URL.createObjectURL(audioBlob);
+
+            // Always reuse the DOM audio element for better mobile support
+            if (!audioRef.current) {
+              // In case the element hasn't mounted yet
+              console.warn('Audio element not ready');
+            }
+
+            // If audio not unlocked yet (mobile), defer and prompt tap
+            if (!audioUnlocked) {
+              setPendingAudioUrl(audioUrl);
+              setShowTapToPlay(true);
+              return;
+            }
+
+            // Set source and try to play
+            audioRef.current.src = audioUrl;
+            audioRef.current.load();
+            await playCurrentAudio();
+          }
+        } else {
+          // JSON response (no audio needed)
+          const result = await response.json();
+          console.log('✅ Analysis result (no audio):', result);
+          
+          if (result.session_id) {
+            setSessionId(result.session_id);
+          }
+          
+          if (result.analysis) {
+            setAnalysisResult(result.analysis);
+          }
+        }
+      } else {
+        const errorText = await response.text();
+        console.error('❌ Failed to analyze OCR result:', response.statusText, errorText);
+      }
+    } catch (error) {
+      console.error('❌ Error analyzing OCR result:', error);
+    } finally {
+      setIsProcessingAnalysis(false);
+    }
+  }, [sessionId, audioUnlocked]);
 
   // Function to capture PDF page with drawings and send to backend
   const captureAndUploadScreenshot = useCallback(async () => {
@@ -210,6 +381,12 @@ export default function Work() {
         }
         
         setOcrResult(result);
+        
+        // Automatically analyze the OCR result if there's content
+        if (result.text || result.latex) {
+          console.log('🔄 Auto-analyzing OCR result...');
+          await analyzeOCRResult(result);
+        }
       } else {
         const errorText = await response.text();
         console.error('❌ Failed to upload screenshot:', response.statusText, errorText);
@@ -220,7 +397,7 @@ export default function Work() {
       setIsProcessingOCR(false);
       console.log('✅ Processing complete');
     }
-  }, [selectedFile, pdfPageRef, pageWidth, pageHeight, isDrawingMode, drawingCanvasRef]);
+  }, [selectedFile, pdfPageRef, pageWidth, pageHeight, isDrawingMode, drawingCanvasRef, analyzeOCRResult]);
 
   // Debounce function to trigger screenshot 5 seconds after drawing stops
   const handleDrawingChange = useCallback(() => {
@@ -345,18 +522,44 @@ export default function Work() {
 
   return (
     <div {...getRootProps()} className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Hidden, DOM-attached audio element for mobile/iOS */}
+      <audio ref={audioRef} preload="auto" playsInline style={{ display: 'none' }} />
+
       {/* Top Navigation Bar - Made Sticky */}
       <div className="sticky top-16 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm z-40">
         <div className="flex items-center space-x-4">
           <h1 className="text-lg font-semibold text-gray-800">
             {selectedFile ? selectedFile.name : 'PDF Workspace'}
           </h1>
-          {isProcessingOCR && (
+          {(isProcessingOCR || isProcessingAnalysis) && (
             <div className="flex items-center space-x-2 text-sm text-indigo-600">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"></div>
-              <span>Processing OCR...</span>
+              <span>
+                {isProcessingOCR ? 'Processing OCR...' : 'Analyzing work...'}
+              </span>
             </div>
           )}
+          {isPlayingAudio && (
+            <div className="flex items-center space-x-2 text-sm text-green-600">
+              <div className="w-4 h-4 flex items-center justify-center">
+                <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></div>
+              </div>
+              <span>Playing feedback...</span>
+            </div>
+          )}
+          {!audioUnlocked && (
+            <button onClick={enableAudio} className="bg-indigo-500 hover:bg-indigo-600 text-white px-2 py-1 rounded text-xs">
+              Enable audio
+            </button>
+          )}
+          
+          {/* DEBUG: Test button - remove this later */}
+          <button
+            onClick={testStatusIndicators}
+            className="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded text-xs"
+          >
+            Test Status
+          </button>
         </div>
 
         <div className="flex items-center space-x-3">
@@ -671,18 +874,42 @@ export default function Work() {
         </div>
       )}
 
+      {/* Tap-to-play fallback when autoplay is blocked */}
+      {showTapToPlay && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+          <button
+            onClick={async () => {
+              if (!pendingAudioUrl || !audioRef.current) return;
+              setAudioUnlocked(true);
+              audioRef.current.src = pendingAudioUrl;
+              audioRef.current.load();
+              await playCurrentAudio();
+            }}
+            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg"
+          >
+            Tap to play feedback
+          </button>
+        </div>
+      )}
+
       {/* OCR Result Panel */}
-      {ocrResult && (
-        <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl border-2 border-indigo-200 p-4 max-w-md z-50">
+      {false && ocrResult && (
+        // Removed: OCR Result Panel no longer needed for testing
+        <></>
+      )}
+
+      {/* Analysis Result Panel */}
+      {analysisResult && (
+        <div className="fixed bottom-4 left-4 bg-white rounded-lg shadow-2xl border-2 border-purple-200 p-4 max-w-md z-50">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-lg font-bold text-gray-900 flex items-center space-x-2">
-              <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
               </svg>
-              <span>OCR Result</span>
+              <span>AI Feedback</span>
             </h3>
             <button
-              onClick={() => setOcrResult(null)}
+              onClick={() => setAnalysisResult(null)}
               className="p-1 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-600"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -690,34 +917,43 @@ export default function Work() {
               </svg>
             </button>
           </div>
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            {ocrResult.error && (
-              <div className="bg-red-50 rounded p-3">
-                <p className="text-xs font-semibold text-red-600 mb-1">Error:</p>
-                <p className="text-sm text-red-900">{ocrResult.error}</p>
+          <div className="space-y-3 max-h-64 overflow-y-auto">
+            <div className="flex items-center space-x-2">
+              <div className={`w-3 h-3 rounded-full ${
+                analysisResult.needs_feedback ? 'bg-orange-500' : 'bg-green-500'
+              }`}></div>
+              <span className="text-sm font-medium text-gray-700">
+                {analysisResult.needs_feedback ? 'Needs Improvement' : 'Looking Good!'}
+              </span>
+            </div>
+            
+            {analysisResult.student_error && (
+              <div className="bg-orange-50 rounded p-3">
+                <p className="text-xs font-semibold text-orange-600 mb-1">Issue Found:</p>
+                <p className="text-sm text-orange-900">{analysisResult.student_error}</p>
               </div>
             )}
-            {ocrResult.text && (
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs font-semibold text-gray-600 mb-1">Text:</p>
-                <p className="text-sm text-gray-900">{ocrResult.text}</p>
+            
+            {analysisResult.elevenlabs_script && (
+              <div className="bg-purple-50 rounded p-3">
+                <p className="text-xs font-semibold text-purple-600 mb-1">AI Guidance:</p>
+                <p className="text-sm text-purple-900">{analysisResult.elevenlabs_script}</p>
               </div>
             )}
-            {ocrResult.latex && (
-              <div className="bg-indigo-50 rounded p-3">
-                <p className="text-xs font-semibold text-indigo-600 mb-1">LaTeX:</p>
-                <code className="text-xs text-gray-900 break-all">{ocrResult.latex}</code>
+            
+            {analysisResult.correction && (
+              <div className="bg-blue-50 rounded p-3">
+                <p className="text-xs font-semibold text-blue-600 mb-1">Correction:</p>
+                <p className="text-sm text-blue-900">{analysisResult.correction}</p>
               </div>
             )}
-            {!ocrResult.text && !ocrResult.latex && !ocrResult.error && (
+            
+            {analysisResult.ocr_error && analysisResult.ocr_error !== 'none' && (
               <div className="bg-yellow-50 rounded p-3">
-                <p className="text-xs font-semibold text-yellow-600 mb-1">No content detected</p>
-                <p className="text-sm text-yellow-900">Mathpix couldn&apos;t detect any text or math in the image. Try drawing more clearly or with darker colors.</p>
-              </div>
-            )}
-            {ocrResult.confidence !== undefined && ocrResult.confidence > 0 && (
-              <div className="text-xs text-gray-500">
-                Confidence: {(ocrResult.confidence * 100).toFixed(1)}%
+                <p className="text-xs font-semibold text-yellow-600 mb-1">OCR Note:</p>
+                <p className="text-sm text-yellow-900">
+                  {analysisResult.ocr_error === 'likely_error' ? 'There may be a reading error in the detected text' : 'The text detection is unclear'}
+                </p>
               </div>
             )}
           </div>
