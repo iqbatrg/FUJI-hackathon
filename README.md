@@ -1,5 +1,7 @@
 # FujiVoice AI Tutor 🎓
 
+**Revamp preview:** the local-first web app now runs from [tutor/](tutor/README.md) on its own. Notes, imported PDFs, and practice hints work without API keys. The instructions below describe the original hackathon implementation; for the current notebook and optional live tutor, follow the web app README instead.
+
 An intelligent AI-powered learning platform that provides real-time feedback on student work through voice assistance, PDF annotation, and conversational AI tutoring.
 
 ![FujiVoice Banner](https://img.shields.io/badge/AI-Powered-blueviolet?style=for-the-badge) ![Next.js](https://img.shields.io/badge/Next.js-15.5-black?style=for-the-badge&logo=next.js) ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi)

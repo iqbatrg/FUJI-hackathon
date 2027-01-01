@@ -1,4 +1,5 @@
 .venv/
 
 backend/.env
+benchmarks/.env.local
 testimage.png

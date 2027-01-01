@@ -1,86 +1,486 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fuji-base: #f3f4ee;
+  --fuji-paper: #fffefa;
+  --fuji-text: #23332c;
+  --fuji-muted: #536760;
+  --fuji-green: #165745;
+  --fuji-green-dark: #0d4434;
+  --fuji-line: #dce3d9;
+  --fuji-wash: #e9f1e9;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body.fuji {
+  margin: 0;
+  color: var(--fuji-text);
+  background: var(--fuji-base);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.fuji h1, .fuji h2, .fuji h3, .fuji p { margin: 0; }
+.fuji a { text-decoration: none; }
+.fuji button:not(:disabled), .fuji select { cursor: pointer; }
+.fuji button:disabled { cursor: default; opacity: .47; }
+.fuji :focus-visible { outline: 3px solid #257e67; outline-offset: 3px; }
+
+.fuji-top {
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(16px, 4vw, 66px);
+  border-bottom: 1px solid var(--fuji-line);
+  background: var(--fuji-paper);
 }
 
-/* Custom animations for blob effect */
-@keyframes blob {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  25% {
-    transform: translate(20px, -50px) scale(1.1);
-  }
-  50% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
-  75% {
-    transform: translate(50px, 50px) scale(1.05);
-  }
+.fuji-brand, .fuji-top nav a { display: inline-flex; align-items: center; gap: 9px; }
+.fuji-brand { font-weight: 760; font-size: 20px; letter-spacing: -.04em; }
+.fuji-brand > span, .fuji-tutor-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--fuji-green);
+  color: white;
 }
+.fuji-top nav { display: flex; align-items: center; gap: clamp(12px, 3vw, 27px); color: var(--fuji-green); font-size: 14px; font-weight: 650; }
+.fuji-top nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.fuji-primary, .fuji-secondary, .fuji-icon, .fuji-tool {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 640;
+  white-space: nowrap;
 }
+.fuji-primary { color: white; background: var(--fuji-green); }
+.fuji-primary:hover:not(:disabled), .fuji-send:hover:not(:disabled) { background: var(--fuji-green-dark); }
+.fuji-secondary { color: #294239; background: var(--fuji-paper); border-color: var(--fuji-line); }
+.fuji-secondary:hover:not(:disabled), .fuji-icon:hover:not(:disabled), .fuji-tool:hover { background: var(--fuji-wash); }
+.fuji-icon { min-width: 36px; padding-inline: 7px; }
 
-.animate-blob {
-  animation: blob 7s infinite;
+.fuji-home { max-width: 1160px; margin: auto; padding: clamp(34px, 7vw, 100px) 24px 48px; }
+.fuji-hero { display: grid; grid-template-columns: 1.12fr 1fr; gap: clamp(24px, 6vw, 80px); align-items: center; }
+.fuji-hero h1, .fuji-standalone h1, .fuji-simple h1 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  line-height: .99;
+  letter-spacing: -.065em;
 }
-
-.animation-delay-2000 {
-  animation-delay: 2s;
+.fuji-hero h1 { font-size: clamp(44px, 6.5vw, 86px); text-wrap: balance; }
+.fuji-hero section > p { max-width: 39ch; color: var(--fuji-muted); font-size: 18px; line-height: 1.6; margin-top: 22px; }
+.fuji-hero .fuji-primary { margin-top: 28px; min-height: 48px; padding-inline: 16px; }
+.fuji-hero section > .fuji-hero-note { font-size: 13px; margin-top: 13px; }
+.fuji-hero-preview {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--fuji-line);
+  background: var(--fuji-paper);
+  box-shadow: 0 18px 40px #1c332314;
 }
-
-.animation-delay-4000 {
-  animation-delay: 4s;
+.fuji-preview-top { display: flex; align-items: center; gap: 9px; padding: 15px 20px; border-bottom: 1px solid var(--fuji-line); color: var(--fuji-muted); font-size: 13px; font-weight: 650; }
+.fuji-preview-sheet {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 14px;
+  min-height: 300px;
+  padding: 30px clamp(18px, 4vw, 45px);
+  background: repeating-linear-gradient(0deg, transparent 0 31px, #e6ede5 31px 32px), #fffefa;
 }
+.fuji-preview-sheet > span { padding: 0 9px; font: italic 30px Georgia, serif; }
+.fuji-preview-sheet > .fuji-preview-step { background: #eaf2e5; outline: 1px dashed #2e725b; border-radius: 5px; }
+.fuji-preview-hint { display: flex; gap: 11px; padding: 15px 16px; border: 1px solid #ccdccc; border-radius: 10px; background: #f1f6ec; color: var(--fuji-green-dark); font-size: 14px; }
+.fuji-preview-hint svg { flex: 0 0 auto; margin-top: 2px; }
+.fuji-preview-hint strong { display: block; }
+.fuji-home-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; padding-top: 27px; border-top: 1px solid var(--fuji-line); margin-top: 67px; }
+.fuji-home-features svg { color: var(--fuji-green); }
+.fuji-home-features h2 { margin: 10px 0 6px; font-size: 16px; font-weight: 700; }
+.fuji-home-features p { color: var(--fuji-muted); font-size: 14px; line-height: 1.6; }
 
-.animate-fade-in {
-  animation: fade-in 0.6s ease-out;
+/* Keep the notebook in a single viewport. On tablets the tutor becomes a drawer. */
+body:has(.fuji-workspace) { overflow: hidden; }
+body:has(.fuji-workspace) > .fuji-top { display: none; }
+.fuji-workspace {
+  height: 100dvh;
+  background: #edf0eb;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(312px, 27vw, 372px);
+  grid-template-rows: auto minmax(0,1fr);
+  position: relative;
+  isolation: isolate;
 }
-
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
+.fuji-workspace.focus-mode { grid-template-columns: minmax(0,1fr); }
+.notebook-header, .notebook-path, .notebook-path button, .saved-label,
+.fuji-tutor-header, .voice-options, .voice-options button, .tutor-rail, .tutor-rail button,
+.fuji-pagebar, .fuji-page-controls, .toolbar-group, .fuji-ink-colors,
+.library-actions, .fuji-library header, .fuji-library-list li, .fuji-library-list li button,
+.fuji-attachment, .fuji-attachment > span, .spoken-hint header, .selection-actions, .selection-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+.notebook-header {
+  position: relative;
+  z-index: 4;
+  grid-column: 1/-1;
+  min-width: 0;
+  gap: 21px;
+  padding: max(10px, env(safe-area-inset-top)) clamp(14px,2vw,32px) 10px;
+  background: #fffefa;
+  border-bottom: 1px solid #dbe3dc;
+  min-height: 67px;
 }
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
+.notebook-header .fuji-brand { gap: 10px; font-size: 21px; letter-spacing: -.05em; }
+.notebook-header .fuji-brand b { font-weight: 740; }
+.notebook-header .fuji-brand > span { border-radius: 11px; width: 37px; height: 37px; }
+.notebook-path { flex: 1; min-width: 0; gap: 9px; color: #67746f; }
+.notebook-path::before { display: block; content: ''; width: 1px; height: 23px; background: #d9e0dc; margin-right: 10px; }
+.notebook-path button { font-size: 14px; font-weight: 520; min-height: 44px; }
+.notebook-path button:hover { color: var(--fuji-green); }
+.notebook-path input {
+  width: min(100%, 390px);
+  border-radius: 7px;
+  padding: 7px;
+  min-width: 0;
+  font-size: 15px;
+  color: #1d342e;
+  font-weight: 660;
+  text-overflow: ellipsis;
 }
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #6366f1 0%, #a855f7 100%);
+.notebook-path input:hover { background: #f4f6f2; }
+.saved-label { font-size: 12px; gap: 5px; color: #526c63; }
+.saved-label.failed { color: #a03426; }
+.export-toggle { height: 40px; font-size: 13px; }
+.tool-menu { position: relative; }
+.tool-pop {
+  position: absolute; z-index: 6;
+  right: 0; top: calc(100% + 9px);
+  width: 220px;
+  border: 1px solid var(--fuji-line);
+  border-radius: 14px;
+  padding: 7px;
+  font-size: 14px;
+  background: white;
+  box-shadow: 0 12px 38px #132d2524;
+}
+.export-menu button { padding: 13px; display: block; width: 100%; text-align: left; border-radius: 8px; }
+.export-menu button:hover { background: var(--fuji-wash); }
+.ink-menu { padding: 16px; }
+.ink-menu label { font-weight: 580; display: block; padding: 7px 0; }
+.ink-menu input { accent-color: var(--fuji-green); vertical-align: middle; }
+.ink-menu input[type=range] { padding-block: 9px; width: 100%; }
+.ink-menu output { float: right; color: var(--fuji-green); }
+.ink-menu p { font-size: 13px; color: var(--fuji-muted); line-height: 1.5; }
+.fuji-desk {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  background-color: #e9eeeb;
+  background-image: radial-gradient(#bdcdc682 .85px, transparent .85px);
+  background-size: 17px 17px;
+}
+.fuji-toolbar {
+  align-self: start;
+  justify-self: center;
+  max-width: calc(100% - 18px);
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px 8px;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #d8e0db;
+  box-shadow: 0 2px 5px #112b2210, 0 6px 18px #112b2207;
+  position: relative;
+  z-index: 3;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.toolbar-group, .fuji-ink-colors { gap: 3px; }
+.toolbar-group:after { content: ''; width: 1px; height: 23px; background: #dce3de; margin-inline: 4px; }
+.fuji-workspace .fuji-icon, .fuji-tool { width: 42px; min-height: 42px; padding: 5px; border-radius: 10px; }
+.fuji-tool { color: #43584e; }
+.fuji-tool span { display: none; }
+.fuji-tool[aria-pressed=true] { color: #fff; background: var(--fuji-green); }
+.fuji-tool[aria-pressed=true]:hover { background: var(--fuji-green-dark); }
+.fuji-ink-colors button {
+  position: relative;
+  width: 34px;
+  height: 42px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.fuji-ink-colors button::before { content: ''; display: block; width: 19px; height: 19px; background: var(--ink); border-radius: 50%; }
+.fuji-ink-colors button[aria-pressed=true]::before { outline: 1.6px solid var(--ink); outline-offset: 3px; }
+.fuji-board { padding: 19px clamp(14px,3.2vw,54px) 36px; overflow: auto; overscroll-behavior: contain; min-height: 0; }
+.fuji-board:focus-visible { outline-offset: -3px; }
+.fuji-paper {
+  position: relative;
+  margin: 0 auto;
+  width: min(var(--page-zoom), var(--page-max));
+  aspect-ratio: var(--page-ratio);
+  box-shadow: 0 1px 2px #213e3424, 0 5px 22px #31473d0e;
+  background: var(--fuji-paper);
   border-radius: 5px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.fuji-paper-hidden { visibility: hidden; }
+.fuji-paper canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fuji-ink { cursor: crosshair; touch-action: none; }
+.fuji-ink.pan { cursor: grab; }
+.fuji-ink.pan:active { cursor: grabbing; }
+.fuji-selection { position: absolute; pointer-events: none; background: #34966c16; outline: 2px dashed #21765c; }
+.selection-actions {
+  position: absolute; z-index: 2; bottom: 70px; left: 50%; transform: translateX(-50%);
+  background: var(--fuji-green); color: white; border-radius: 12px; white-space: nowrap;
+  font-size: 13px; padding-inline: 9px; box-shadow: 0 3px 12px #112b2238;
+}
+.selection-actions button { min-height: 44px; padding: 5px; }
+.fuji-pagebar {
+  width: 100%; justify-content: space-between; min-height: 48px; padding-inline: 14px;
+  color: #2f4940; background: #fffefa; border-top: 1px solid #d8e0dc; padding-bottom: env(safe-area-inset-bottom);
+}
+.fuji-page-controls { gap: 2px; }
+.fuji-page-controls > span, .zoom-readout { min-width: 50px; font-size: 13px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.zoom-readout { height: 42px; }
+.fuji-empty, .empty-library { padding: 20px; color: var(--fuji-muted); }
+.empty-library { grid-column: 1/-1; margin: 10vh auto; text-align: center; }
+.empty-library h1 { margin-bottom: 14px; }
+.fuji-work-notice {
+  z-index: 10; position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 7px; color: #753e19; background: #fff1db; padding: 7px 14px;
+  border: 1px solid #ebd2b1; border-radius: 12px; width: max-content; max-width: 92vw;
+}
+.library-dialog { position: fixed; inset: 0 auto 0 0; margin: 0; max-width: 94vw; max-height: none; height: 100dvh; width: 368px; background: #fcfdf9; color: inherit; }
+.library-dialog::backdrop { background: #18362d55; }
+.fuji-library { overflow: auto; height: 100%; padding: 18px 19px; }
+.fuji-library header, .library-actions { justify-content: space-between; margin-bottom: 16px; }
+.fuji-library h1 { font-size: 22px; font-weight: 700; letter-spacing: -.05em; }
+.library-actions > button { flex: 1; height: 44px; font-size: 13px; }
+.fuji-library li button { min-height: 43px; padding: 9px; font-size: 14px; text-align: left; border-radius: 9px; }
+.fuji-library-list li button:first-child { min-width: 0; flex: 1; }
+.fuji-library-list li button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fuji-library-list svg { flex: none; }
+.fuji-library li button:hover, .fuji-library-list [aria-current] { background: var(--fuji-wash); color: var(--fuji-green); }
+.fuji-library-list .fuji-delete:hover { background: #fff0ee; color: #ab3636; }
+.fuji-practice-list { border-top: 1px solid var(--fuji-line); margin-top: 18px; padding-top: 21px; }
+.fuji-practice-list label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 10px; }
+.fuji-practice-list select, .fuji-pilot-code input { border: 1px solid #ced9d1; padding: 10px; border-radius: 9px; background: white; width: 100%; margin-bottom: 10px; font-size: 16px; }
+.fuji-practice-list li button { width: 100%; }
+
+.fuji-tutor {
+  display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; min-height: 0; min-width: 0;
+  background: #fffefa; border-left: 1px solid #d9e3db;
+}
+.fuji-tutor.tucked { display: none; }
+.fuji-tutor-header { padding: 18px 17px 12px 21px; gap: 9px; }
+.fuji-tutor-mark { color: var(--fuji-green); background: #e3f1e8; border-radius: 50%; }
+.fuji-tutor-header h2 { flex: 1; font-weight: 720; letter-spacing: -.035em; font-size: 19px; }
+.fuji-tutor-header .fuji-icon { color: var(--fuji-muted); }
+.voice-options { justify-content: space-between; padding: 0 19px 12px; border-bottom: 1px solid var(--fuji-line); }
+.sound-toggle, .auto-toggle { min-height: 41px; font-size: 13px; font-weight: 610; border-radius: 8px; padding: 4px; }
+.sound-toggle { color: var(--fuji-green); }
+.auto-toggle i { display: block; background: #c2cdc8; width: 34px; height: 21px; border-radius: 13px; position: relative; }
+.auto-toggle i::before { content: ''; width: 15px; height: 15px; border-radius: 50%; position: absolute; top: 3px; left: 3px; background: white; box-shadow: 0 1px 3px #163d3240; }
+.auto-toggle[aria-checked=true] i { background: var(--fuji-green); }
+.auto-toggle[aria-checked=true] i::before { left: 16px; }
+.fuji-tutor-body { padding: 21px 19px; overflow: auto; min-height: 0; }
+.fuji-tutor-intro { background: #f1f5ee; border: 1px solid #dce6d8; border-radius: 17px; padding: 20px; }
+.lesson-mark { display: grid; place-items: center; width: 34px; height: 34px; background: #f9eac5; border-radius: 11px; color: #86591a; }
+.fuji-tutor-intro h3 { color: #1e4134; font: 500 25px/1.12 Georgia,serif; letter-spacing: -.033em; margin: 13px 0 11px; }
+.fuji-tutor-intro p, .fuji-tutor-body .fuji-thinking { color: #52665c; font-size: 14px; line-height: 1.55; }
+.lesson-equation { margin: 13px 0; padding: 12px 6px; text-align: center; color: #194735; font-size: 18px; background: #ffffffa8; border-radius: 10px; overflow-x: auto; }
+.fuji-tutor-intro .fuji-secondary { margin-top: 16px; background: transparent; border-color: #c8dacf; width: 100%; color: var(--fuji-green); font-size: 13px; min-height: 41px; }
+.fuji-tutor-intro .fuji-secondary:hover { background: white; }
+.fuji-message, .spoken-hint { padding: 15px; margin-bottom: 12px; background: #eef4ea; border-radius: 14px 14px 14px 3px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.fuji-message p, .spoken-hint > div { white-space: pre-wrap; }
+.fuji-message strong, .spoken-hint strong { display: block; margin-bottom: 5px; color: #225f4c; font-weight: 690; font-size: 13px; }
+.fuji-message.user { background: #edf1f3; margin-left: 20px; border-radius: 14px 14px 3px 14px; }
+.fuji-reading { font-size: 15px; color: #36594c; margin-bottom: 9px; }
+.fuji-message .fuji-read { margin: 6px 0 -5px; background: white; border: 1px solid #d4e2da; }
+.katex-display, .fuji-reading, .spoken-hint > div, .fuji-message p { overflow-x: auto; overflow-y: hidden; padding-block: 3px; }
+.katex-display { margin-block: 6px; }
+.voice-dock { display: flex; flex-direction: column; gap: 10px; padding: 12px 18px max(18px,env(safe-area-inset-bottom)); border-top: 1px solid var(--fuji-line); }
+.voice-dock audio { width: 100%; max-height: 43px; }
+.fuji-compose-field { display: flex; align-items: end; gap: 7px; padding: 8px; background: white; border-radius: 13px; border: 1px solid #cbd9d0; }
+.fuji-compose-field textarea { font-size: 16px; line-height: 1.35; padding: 4px; flex: 1; min-width: 0; resize: vertical; max-height: 120px; }
+.fuji-send { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: #16614c; color: white; }
+.fuji-attachment { justify-content: space-between; font-size: 13px; background: var(--fuji-wash); border-radius: 10px; padding-left: 9px; }
+.fuji-page-attachment { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12px; color: var(--fuji-muted); cursor: pointer; }
+.fuji-page-attachment input { width: 16px; height: 16px; accent-color: #165745; }
+.fuji-pilot-code { display: block; font-weight: 650; font-size: 14px; margin-top: 12px; }
+.fuji-pilot-code input { font-weight: 400; margin-top: 6px; }
+.fuji-notice, .rail-notice { font-size: 13px; color: #734719; }
+.practice-mode, .voice-dock small { text-align: center; font-size: 12px; color: var(--fuji-muted); }
+.hold-mic {
+  background: #165745; color: white; display: inline-flex; gap: 9px; align-items: center; justify-content: center;
+  min-height: 52px; padding: 8px 16px; font-size: 15px; font-weight: 650; border-radius: 14px;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.hold-mic.recording { background: #a93433; }
+.hold-mic svg { pointer-events: none; }
+.hold-mic:active { box-shadow: inset 0 1px 5px #132c2255; }
+.spoken-hint {
+  position: absolute; z-index: 5; right: calc(clamp(312px, 27vw, 372px) + 20px); bottom: 54px;
+  padding: 8px 16px 14px; width: min(340px, calc(100% - 28px)); background: white;
+  border: 1px solid #b9d6c6; box-shadow: 0 8px 30px #1a473421; border-radius: 15px;
+  max-height: min(45vh, 350px); overflow-y: auto;
+}
+.spoken-hint header { color: #165745; }
+.spoken-hint header strong { flex: 1; margin-bottom: 0; }
+.spoken-hint details { margin-top: 7px; padding-top: 8px; border-top: 1px solid var(--fuji-line); font-size: 13px; color: var(--fuji-muted); }
+.spoken-hint summary { cursor: pointer; font-weight: 620; }
+.in-feed .spoken-hint {
+  position: static;
+  width: 100%;
+  max-height: none;
+  background: #f0f6ec;
+  border-left: 3px solid #24795c;
+  box-shadow: 0 3px 10px #163d320a;
+}
+.in-feed .spoken-hint header { gap: 4px; }
+.in-feed .spoken-hint header .fuji-icon { width: 34px; min-height: 38px; }
+.in-feed .spoken-hint > div { padding: 6px 0; }
+.in-feed .spoken-hint .katex-display { background: #ffffffc9; padding: 10px 5px; border-radius: 8px; }
+.tutor-rail {
+  position: absolute; bottom: max(9px,env(safe-area-inset-bottom)); right: 12px;
+  padding: 6px; border: 1px solid var(--fuji-line); border-radius: 16px; background: white; box-shadow: 0 2px 14px #15302218; gap: 12px;
+}
+.tutor-rail .hold-mic { min-height: 44px; padding-inline: 13px; }
+.focus-mode .fuji-pagebar { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+.focus-mode .spoken-hint { right: 15px; bottom: calc(104px + env(safe-area-inset-bottom)); }
+.focus-mode .selection-actions { bottom: 135px; }
+.rail-open { font-size: 13px; font-weight: 640; min-height: 44px; padding: 0 8px; color: var(--fuji-green); }
+.rail-notice { position: absolute; bottom: calc(100% + 8px); right: 0; background: white; border-radius: 9px; box-shadow: 0 3px 14px #112b221d; }
+.rail-notice .fuji-icon { width: auto; max-width: min(295px,90vw); font-size: 12px; padding: 7px 12px; white-space: normal; }
+.fuji-standalone, .fuji-simple { max-width: 1040px; padding: 40px 22px; margin: auto; }
+.fuji-standalone { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; }
+.fuji-standalone .fuji-tutor { min-height: 450px; max-height: calc(100dvh - 150px); border: 1px solid var(--fuji-line); border-radius: 16px; }
+.fuji-standalone h1, .fuji-simple h1 { font-size: clamp(38px,6vw,61px); line-height: 1.05; }
+.fuji-standalone section > p, .fuji-simple > p { margin: 16px 0; color: var(--fuji-muted); max-width: 50ch; line-height: 1.65; }
+@media (min-width: 1380px) {
+  .fuji-tool[aria-pressed=true] { width: auto; padding-inline: 13px; }
+  .fuji-tool[aria-pressed=true] span { display: inline; font-size: 13px; }
+}
+@media (max-width: 999px) {
+  .fuji-workspace { grid-template-columns: minmax(0,1fr); }
+  .fuji-workspace .fuji-tutor { position: absolute; top: 67px; bottom: 0; right: 0; width: min(365px, 100%); z-index: 4; box-shadow: -8px 0 32px #19362b18; }
+  .notebook-header { gap: 14px; }
+  .notebook-path::before { margin: 0; }
+  .fuji-board { padding-inline: 18px; }
+  .tutor-rail { left: 50%; right: auto; transform: translateX(-50%); justify-content: center; white-space: nowrap; }
+  .fuji-workspace .spoken-hint { right: 13px; bottom: 119px; }
+  .saved-label span { display: none; }
+  .saved-label.failed span { display: inline; font-size: 11px; }
+  .fuji-hero, .fuji-standalone { grid-template-columns: 1fr; }
+  .fuji-hero-preview { max-width: 545px; }
+}
+@media (max-width: 670px) {
+  .notebook-header { gap: 8px; padding-inline: 11px; min-height: 60px; }
+  .notebook-header .fuji-brand b, .notebook-path::before, .notebook-path button span, .notebook-path > svg,
+  .export-toggle span, .saved-label:not(.failed) { display: none; }
+  .notebook-path button { min-width: 40px; justify-content: center; }
+  .notebook-path { gap: 0; }
+  .notebook-path input { padding: 5px 3px; font-size: 16px; }
+  .export-toggle { padding-inline: 8px; }
+  .fuji-toolbar { flex-wrap: wrap; max-width: 400px; width: calc(100% - 18px); padding: 3px; gap: 1px 5px; margin-top: 8px; }
+  .toolbar-group { gap: 0; }
+  .toolbar-group:after { display: none; }
+  .fuji-ink-colors { padding-inline: 5px; }
+  .fuji-tool, .fuji-toolbar .fuji-icon { width: 39px; min-height: 39px; }
+  .fuji-ink-colors button { width: 37px; height: 38px; }
+  .fuji-board { padding: 12px 10px 22px; }
+  .fuji-pagebar { padding-inline: 6px; }
+  .fuji-page-controls { gap: 0; }
+  .fuji-page-controls > span, .zoom-readout { min-width: 40px; }
+  .tutor-rail { width: calc(100% - 12px); gap: 5px; justify-content: space-around; }
+  .tutor-rail .sound-toggle span, .tutor-rail .rail-open svg:last-child { display: none; }
+  .tutor-rail .sound-toggle { width: 36px; justify-content: center; }
+  .tutor-rail .auto-toggle { flex-direction: column-reverse; gap: 2px; font-size: 10px; padding: 0; }
+  .tutor-rail .hold-mic { font-size: 13px; padding-inline: 9px; gap: 6px; }
+  .tutor-rail .rail-open { padding: 0 4px; font-size: 12px; gap: 4px; }
+  .fuji-workspace .fuji-tutor { top: 60px; }
+  .fuji-top nav a svg { display: none; }
+  .fuji-home-features { grid-template-columns: 1fr; margin-top: 42px; }
+}
+@media (max-width: 360px) {
+  .fuji-tool, .fuji-toolbar .fuji-icon { width: 36px; }
+  .tutor-rail .rail-open svg { display: none; }
+  .fuji-page-controls .fuji-icon { width: 34px; }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #4f46e5 0%, #9333ea 100%);
+.notebook-personalization { margin-top: 13px; padding-top: 6px; border-top: 1px solid var(--fuji-line); }
+.notebook-personalization select {
+  display: block; width: 100%; min-height: 42px; margin-top: 5px; padding: 6px 8px;
+  color: inherit; background: var(--fuji-paper); border: 1px solid var(--fuji-line); border-radius: 8px;
+}
+.notebook-personalization .fuji-secondary { width: 100%; margin-top: 4px; }
+.ink-menu { max-height: min(430px, calc(100dvh - 145px)); overflow-y: auto; }
+.fuji-workspace, .fuji-workspace :is(.notebook-header, .notebook-path input, .saved-label, .tool-pop,
+  .fuji-desk, .fuji-toolbar, .fuji-pagebar, .library-dialog, .fuji-tutor, .fuji-tutor-intro,
+  .lesson-equation, .fuji-message, .spoken-hint, .fuji-compose-field, .fuji-secondary, select, .tutor-rail, .rail-notice) {
+  transition: background-color .24s ease, border-color .24s ease, color .24s ease;
+}
+.fuji-paper, .fuji-ink-colors button::before { filter: invert(0) hue-rotate(0deg); transition: filter .24s ease; }
+.fuji-workspace[data-theme=dark] {
+  color-scheme: dark;
+  --fuji-paper: #1c2825;
+  --fuji-text: #e6f0ea;
+  --fuji-muted: #acc1b8;
+  --fuji-green: #93dfc0;
+  --fuji-green-dark: #23664f;
+  --fuji-line: #3a5148;
+  --fuji-wash: #263b34;
+  color: var(--fuji-text);
+  background-color: #151e1c;
+}
+.fuji-workspace[data-theme=dark] :is(.notebook-header, .tool-pop, .library-dialog, .fuji-toolbar, .fuji-pagebar,
+  .fuji-tutor, .fuji-compose-field, .tutor-rail, .rail-notice, .fuji-secondary, .fuji-practice-list select,
+  .fuji-pilot-code input, .fuji-message .fuji-read, .lesson-equation, .in-feed .spoken-hint .katex-display) {
+  background-color: var(--fuji-paper);
+  border-color: var(--fuji-line);
+  color: var(--fuji-text);
+}
+.fuji-workspace[data-theme=dark] .fuji-desk { background-color: #151e1c; background-image: radial-gradient(#607e703d .85px, transparent .85px); }
+.fuji-workspace[data-theme=dark] .fuji-paper { filter: invert(.90) hue-rotate(180deg); }
+.fuji-workspace[data-theme=dark] .fuji-ink-colors button::before { filter: invert(.90) hue-rotate(180deg); }
+.fuji-workspace[data-theme=dark] :is(.fuji-tutor-intro, .fuji-message, .spoken-hint, .in-feed .spoken-hint, .fuji-tutor-mark) {
+  background-color: var(--fuji-wash); border-color: var(--fuji-line);
+}
+.fuji-workspace[data-theme=dark] .fuji-message.user { background-color: #2b383e; }
+.fuji-workspace[data-theme=dark] :is(.notebook-path, .saved-label, .fuji-tool, .fuji-reading,
+  .fuji-tutor-intro p, .fuji-tutor-body .fuji-thinking) { color: var(--fuji-muted); }
+.fuji-workspace[data-theme=dark] :is(.notebook-path input, .fuji-tutor-intro h3) { color: var(--fuji-text); }
+.fuji-workspace[data-theme=dark] :is(.fuji-message strong, .spoken-hint header, .spoken-hint strong) { color: var(--fuji-green); }
+.fuji-workspace[data-theme=dark] :is(.notebook-path input:hover, .fuji-secondary:hover, .fuji-icon:hover, .fuji-tool:hover) {
+  background-color: var(--fuji-wash);
+}
+.fuji-workspace[data-theme=dark] :is(.fuji-brand > span, .fuji-tool[aria-pressed=true], .selection-actions) {
+  color: white; background-color: #20634e;
+}
+.fuji-workspace[data-theme=dark] .auto-toggle[aria-checked=true] i { background-color: #317c63; }
+.fuji-workspace[data-theme=dark] :is(.fuji-notice, .rail-notice, .saved-label.failed) { color: #ffcd91; }
+@media (max-width: 670px) {
+  .ink-menu { position: fixed; top: 112px; inset-inline: auto 12px; width: min(250px, calc(100vw - 24px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fuji-workspace, .fuji-workspace * { transition-duration: 0s !important; }
 }

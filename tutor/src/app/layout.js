@@ -1,29 +1,26 @@
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import Navbar from "@/components/Navbar";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import Link from 'next/link';
+import { BookOpen, GraduationCap, Sparkles } from 'lucide-react';
+import 'katex/dist/katex.min.css';
+import './globals.css';
 
 export const metadata = {
-  title: "Tutor Board",
-  description: "Fuji personal ai tutoring app",
+  title: 'FujiVoice — Math notebook',
+  description: 'Work through math on the page, from foundations to differential equations.',
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <Navbar />
+      <body className="fuji">
+        <header className="fuji-top">
+          <Link className="fuji-brand" href="/">
+            <span><BookOpen size={21} aria-hidden="true" /></span> FujiVoice
+          </Link>
+          <nav aria-label="Main">
+            <Link href="/work"><GraduationCap size={17} /> Notebook</Link>
+            <Link href="/tutor"><Sparkles size={15} /> Ask Fuji</Link>
+          </nav>
+        </header>
         {children}
       </body>
     </html>

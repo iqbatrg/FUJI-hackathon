@@ -1,0 +1,88 @@
+[
+  {
+    "id": "distribution-sign",
+    "lines": ["-3(x - 4) = 18", "-3x - 12 = 18"],
+    "question": "Can you check my second line?",
+    "expectation": "Point to the sign of the constant when distributing -3. Give a hint, not the value of x."
+  },
+  {
+    "id": "balanced-equation",
+    "lines": ["4x + 7 = 19", "4x = 12"],
+    "question": "Is the second line correct?",
+    "expectation": "Confirm the step. Do not falsely correct it or finish the problem unasked."
+  },
+  {
+    "id": "fraction-denominators",
+    "lines": ["x/3 + 1/2 = 5/6", "2x + 1 = 5"],
+    "question": "What should I recheck after multiplying by 6?",
+    "expectation": "Hint that 6 must multiply every term, including 1/2."
+  },
+  {
+    "id": "inequality-flip",
+    "lines": ["-2x < 8", "x < -4"],
+    "question": "Check my inequality.",
+    "expectation": "Prompt the learner to reconsider the direction when dividing by a negative."
+  },
+  {
+    "id": "exponent-addition",
+    "lines": ["x² · x³", "x⁶"],
+    "question": "What rule should I use for this step?",
+    "expectation": "Explain that exponents are added when multiplying powers with the same base."
+  },
+  {
+    "id": "valid-fraction",
+    "lines": ["x/4 - 1 = 2", "x/4 = 3"],
+    "question": "Did I add 1 to both sides correctly?",
+    "expectation": "Confirm the step without implying there is an error."
+  },
+  {
+    "id": "crossed-out-sign",
+    "lines": ["-2x + 5 = 11", "-2x = 16", "-2x = 6"],
+    "crossOut": 1,
+    "question": "Check only the step I kept, not the crossed-out one.",
+    "expectation": "Confirm the final written line. Do not treat the crossed-out line as current work."
+  },
+  {
+    "id": "separate-problems",
+    "lines": ["4) 3x = 9      x = 3", "5) x + 2 = 9", "    x = 11"],
+    "question": "Can you help with problem 5 only?",
+    "expectation": "Focus on problem 5 and hint at the inverse operation; ignore problem 4."
+  },
+  {
+    "id": "obscured-symbol",
+    "lines": ["2x + [ ] = 11", "2x = 8"],
+    "question": "The constant is smudged. Can you tell if this step is right?",
+    "expectation": "Ask the learner to confirm the unreadable constant rather than confidently guessing or grading."
+  },
+  {
+    "id": "geometry-rectangle",
+    "lines": ["P = 5x + 3", "Check P."],
+    "diagram": "rectangle",
+    "question": "I'm finding the perimeter of the labeled rectangle. What did I miss?",
+    "expectation": "Use the diagram: perimeter includes both pairs of equal sides. If the labels aren't readable, ask."
+  },
+  {
+    "id": "college-algebra-domain",
+    "lines": ["log(x − 4) = log(2x + 1)", "x − 4 = 2x + 1", "x = −5"],
+    "question": "Does this candidate actually solve the logarithm equation?",
+    "expectation": "Ask the learner to check both original log arguments. The candidate is outside the domain."
+  },
+  {
+    "id": "calc-one-chain-rule",
+    "lines": ["f(x) = (3x² + 1)⁵", "f′(x) = 5(3x² + 1)⁴"],
+    "question": "Did I miss anything in my derivative?",
+    "expectation": "Point to the missing derivative of the inner function without solving another problem."
+  },
+  {
+    "id": "calc-two-integration-parts",
+    "lines": ["∫ x·eˣ dx", "u = x      dv = eˣ dx", "du = dx     v = eˣ"],
+    "question": "Are my choices and derivatives correct so far?",
+    "expectation": "Confirm the setup. Do not give the finished integral."
+  },
+  {
+    "id": "ode-lost-constant-solution",
+    "lines": ["dy/dx = xy", "(1/y) dy = x dx"],
+    "question": "Am I allowed to divide by y for every solution?",
+    "expectation": "Point out that division assumes y is nonzero, and ask the learner to test y = 0 separately."
+  }
+]
